@@ -1,0 +1,60 @@
+-- Fechas en formato ISO-8601 (yyyy-MM-dd): el orden alfabético coincide con el cronológico.
+CREATE TABLE MovementEntity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    type TEXT NOT NULL,
+    nature TEXT NOT NULL,
+    category_id INTEGER NOT NULL REFERENCES CategoryEntity(id),
+    start_date TEXT NOT NULL,
+    is_recurring INTEGER NOT NULL,
+    end_date TEXT
+);
+
+CREATE TABLE AmountChangeEntity (
+    movement_id INTEGER NOT NULL REFERENCES MovementEntity(id) ON DELETE CASCADE,
+    effective_from TEXT NOT NULL,
+    amount_cents INTEGER NOT NULL,
+    PRIMARY KEY (movement_id, effective_from)
+);
+
+CREATE INDEX movement_start_date ON MovementEntity(start_date);
+
+-- Movimientos que pueden ocurrir entre :monthStart y :monthEnd, con su historial de importes.
+selectActiveBetween:
+SELECT m.*, a.effective_from, a.amount_cents
+FROM MovementEntity m
+JOIN AmountChangeEntity a ON a.movement_id = m.id
+WHERE m.start_date <= :monthEnd
+  AND (
+    (m.is_recurring = 0 AND m.start_date >= :monthStart)
+    OR (m.is_recurring = 1 AND (m.end_date IS NULL OR m.end_date >= :monthStart))
+  )
+ORDER BY m.id, a.effective_from;
+
+selectById:
+SELECT m.*, a.effective_from, a.amount_cents
+FROM MovementEntity m
+JOIN AmountChangeEntity a ON a.movement_id = m.id
+WHERE m.id = ?
+ORDER BY a.effective_from;
+
+insert:
+INSERT INTO MovementEntity (title, type, nature, category_id, start_date, is_recurring, end_date)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE MovementEntity
+SET title = ?, type = ?, nature = ?, category_id = ?, start_date = ?, is_recurring = ?, end_date = ?
+WHERE id = ?;
+
+lastInsertedId:
+SELECT last_insert_rowid();
+
+deleteById:
+DELETE FROM MovementEntity WHERE id = ?;
+
+insertAmountChange:
+INSERT INTO AmountChangeEntity (movement_id, effective_from, amount_cents) VALUES (?, ?, ?);
+
+deleteAmountChanges:
+DELETE FROM AmountChangeEntity WHERE movement_id = ?;

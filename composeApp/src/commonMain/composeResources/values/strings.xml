@@ -1,0 +1,49 @@
+<resources>
+    <string name="app_name">Mi contabilidad</string>
+    <string name="previous_month">Mes anterior</string>
+    <string name="next_month">Mes siguiente</string>
+    <string name="current_month">Hoy</string>
+    <string name="income">Ingresos</string>
+    <string name="expense">Gastos</string>
+    <string name="balance">Balance</string>
+    <string name="add_movement">Añadir movimiento</string>
+    <string name="empty_month">No hay movimientos este mes. Pulsa + para añadir uno.</string>
+    <string name="movements">Movimientos</string>
+    <string name="expenses_by_category">Gastos por categoría</string>
+    <string name="incomes_by_category">Ingresos por categoría</string>
+    <string name="no_category">Sin categoría</string>
+    <string name="monthly">Mensual</string>
+    <string name="fixed">Fijo</string>
+    <string name="variable">Variable</string>
+
+    <string name="new_movement">Nuevo movimiento</string>
+    <string name="edit_movement">Editar movimiento</string>
+    <string name="back">Volver</string>
+    <string name="delete">Eliminar</string>
+    <string name="save">Guardar</string>
+    <string name="title">Título</string>
+    <string name="amount">Importe (€)</string>
+    <string name="initial_amount">Importe inicial (€)</string>
+    <string name="category">Tipo</string>
+    <string name="date">Fecha</string>
+    <string name="start_date">Fecha de inicio</string>
+    <string name="repeats_monthly">Se repite todos los meses</string>
+    <string name="has_end_date">Tiene fecha de fin</string>
+    <string name="end_date">Fecha de fin</string>
+    <string name="change_amount_title">Cambiar importe a partir de una fecha</string>
+    <string name="change_amount_help">Los meses anteriores mantienen su importe; desde esta fecha se contabiliza el nuevo.</string>
+    <string name="new_amount">Nuevo importe (€)</string>
+    <string name="from_date">A partir de</string>
+    <string name="apply_change">Aplicar cambio</string>
+    <string name="amount_history">Historial de importes</string>
+    <string name="from_date_value">Desde %1$s</string>
+    <string name="ok">Aceptar</string>
+    <string name="cancel">Cancelar</string>
+
+    <string name="error_empty_title">Escribe un título.</string>
+    <string name="error_amount">Introduce un importe mayor que 0 (por ejemplo 12,50).</string>
+    <string name="error_end_before_start">La fecha de fin no puede ser anterior a la de inicio.</string>
+    <string name="error_not_found">El movimiento ya no existe.</string>
+    <string name="error_category">Elige un tipo.</string>
+    <string name="error_unexpected">No se ha podido guardar. Inténtalo de nuevo.</string>
+</resources>
