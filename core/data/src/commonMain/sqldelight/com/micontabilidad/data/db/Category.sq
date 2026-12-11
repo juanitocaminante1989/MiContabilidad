@@ -1,0 +1,24 @@
+CREATE TABLE CategoryEntity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE
+);
+
+INSERT INTO CategoryEntity (name) VALUES
+    ('Casa'),
+    ('Supermercados'),
+    ('Streaming'),
+    ('Suministros'),
+    ('Transporte'),
+    ('Ocio'),
+    ('Salud'),
+    ('Nómina'),
+    ('Otros');
+
+selectAll:
+SELECT * FROM CategoryEntity ORDER BY name COLLATE NOCASE;
+
+insert:
+INSERT INTO CategoryEntity (name) VALUES (?);
+
+lastInsertedId:
+SELECT last_insert_rowid();
