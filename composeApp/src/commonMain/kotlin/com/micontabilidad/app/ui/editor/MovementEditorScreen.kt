@@ -443,5 +443,6 @@ private fun EditorError.message(): StringResource = when (this) {
         MovementError.END_BEFORE_START -> Res.string.error_end_before_start
         MovementError.NOT_FOUND -> Res.string.error_not_found
         MovementError.NOT_RECURRING -> Res.string.error_not_recurring
+        MovementError.CATEGORY_NOT_FOUND -> Res.string.error_category_not_found
     }
 }

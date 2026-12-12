@@ -7,6 +7,7 @@ enum class MovementError {
     END_BEFORE_START,
     NOT_FOUND,
     NOT_RECURRING,
+    CATEGORY_NOT_FOUND,
 }
 
 class MovementValidationException(val error: MovementError) : IllegalArgumentException(error.name)

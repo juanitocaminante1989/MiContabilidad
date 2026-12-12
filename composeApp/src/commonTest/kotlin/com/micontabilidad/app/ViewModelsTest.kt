@@ -60,7 +60,7 @@ class ViewModelsTest {
         dateProvider = dateProvider,
         getMovement = GetMovementUseCase(movements),
         observeCategories = ObserveCategoriesUseCase(categories),
-        saveMovement = SaveMovementUseCase(movements),
+        saveMovement = SaveMovementUseCase(movements, categories),
         changeAmountFromDate = ChangeAmountFromDateUseCase(movements),
         deleteMovement = DeleteMovementUseCase(movements),
         stopRecurrence = StopRecurrenceUseCase(movements),
