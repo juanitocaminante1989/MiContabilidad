@@ -6,9 +6,10 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.micontabilidad.app.App
 import com.micontabilidad.app.di.initKoin
+import com.micontabilidad.assistant.litert.liteRtAssistantModule
 
 fun main() {
-    initKoin()
+    initKoin(platformModules = listOf(liteRtAssistantModule))
     application {
         Window(
             onCloseRequest = ::exitApplication,

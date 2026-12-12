@@ -34,6 +34,7 @@ android {
 
 dependencies {
     implementation(projects.composeApp)
+    implementation(projects.core.assistantLitert)
     implementation(libs.androidx.activity.compose)
     implementation(libs.koin.android)
     implementation(libs.androidx.work.runtime)

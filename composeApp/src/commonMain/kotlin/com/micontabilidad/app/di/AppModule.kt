@@ -33,6 +33,7 @@ import com.micontabilidad.domain.usecase.ObserveMonthSummaryUseCase
 import com.micontabilidad.domain.usecase.SaveMovementUseCase
 import kotlinx.datetime.LocalDate
 import org.koin.core.KoinApplication
+import org.koin.core.module.Module
 import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
@@ -88,8 +89,13 @@ val presentationModule = module {
 
 val appModules = listOf(dataModule, domainModule, assistantModule, presentationModule)
 
-/** Punto de entrada común de la inyección de dependencias; cada plataforma añade lo suyo en [config]. */
-fun initKoin(config: KoinAppDeclaration? = null): KoinApplication = startKoin {
-    config?.invoke(this)
-    modules(appModules)
-}
+/**
+ * Punto de entrada común de la inyección de dependencias; cada plataforma añade lo suyo en [config].
+ * [platformModules] se cargan después de los comunes y pueden sustituir sus definiciones
+ * (por ejemplo, el motor del asistente).
+ */
+fun initKoin(platformModules: List<Module> = emptyList(), config: KoinAppDeclaration? = null): KoinApplication =
+    startKoin {
+        config?.invoke(this)
+        modules(appModules + platformModules)
+    }

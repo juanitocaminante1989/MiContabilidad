@@ -10,12 +10,13 @@ y muestra el desglose mensual por categoría. Más detalle en `README.md`.
 androidApp / desktopApp / (iOS) → puntos de entrada
 composeApp                      → ViewModels + UiState, UI Compose, DI (Koin)
 core:assistant                  → asistente con LLM local: herramientas, propuestas, bucle de conversación
+core:assistant-litert           → motor LiteRT-LM y descarga del modelo (solo Android y escritorio)
 core:data                       → SQLDelight, repositorios, drivers por plataforma
 core:domain                     → modelos, reglas, interfaces de repositorio, casos de uso
 ```
 
 Las dependencias solo apuntan hacia el dominio. Nunca importes `composeApp` ni `core:data` desde `core:domain`,
-ni `composeApp` desde `core:data`. `core:assistant` depende solo de `core:domain`.
+ni `composeApp` desde `core:data`. `core:assistant` depende solo de `core:domain`; `core:assistant-litert` solo de `core:assistant` y lo usan `androidApp` y `desktopApp`.
 
 ## Reglas de código
 
@@ -42,7 +43,8 @@ Diseño y fases en `docs/asistente-ia.md`. Reglas:
 - El modelo nunca escribe datos: las herramientas de escritura devuelven una `AssistantProposal` y solo se guarda al confirmarla, con `ApplyProposalUseCase` (que usa los casos de uso del dominio y restaura el movimiento si un paso falla). La IA no borra.
 - Las herramientas devuelven cifras ya calculadas por el dominio (importes como texto en euros con punto, `"12.50"`); los importes que llegan del modelo se convierten con `AmountParser`, nunca con `Double`.
 - Una herramienta nueva implementa `AssistantTool`, se registra en `assistantModule` y lleva test con `ScriptedLanguageModel`.
-- El motor es un puerto (`LocalLanguageModel`, `ModelInstaller`); sin motor se usa `UnavailableLanguageModel`.
+- El motor es un puerto (`LocalLanguageModel`, `ModelInstaller`); sin motor se usa `UnavailableLanguageModel`. En Android y escritorio lo sustituye `liteRtAssistantModule` (`core:assistant-litert`, LiteRT-LM + Gemma 4 E2B), cargado con `initKoin(platformModules = ...)`.
+- En `core:assistant-litert` el código que usa LiteRT-LM va en `src/litertMain` (se compila para Android y JVM). Sus tests (`jvmTest`) no necesitan el modelo: usan un servidor HTTP local y archivos falsos.
 
 ## Funcionalidades (resumen)
 
@@ -65,16 +67,16 @@ Categorías editables con color y presupuesto mensual, recurrencias (semanal, ca
 ```bash
 ./gradlew :desktopApp:run                                              # ejecutar en escritorio
 ./gradlew :androidApp:installDebug                                     # Android (dispositivo/emulador)
-./gradlew :core:domain:jvmTest :core:data:jvmTest :core:assistant:jvmTest :composeApp:jvmTest  # todos los tests
+./gradlew :core:domain:jvmTest :core:data:jvmTest :core:assistant:jvmTest :core:assistant-litert:jvmTest :composeApp:jvmTest  # todos los tests
 ```
 
-Requisitos: JDK 17+ y Android SDK (compileSdk 37.2). Si `java` no está en el PATH, usa el JBR de Android Studio: `export JAVA_HOME=/home/juan/Descargas/android-studio/jbr` (se ha probado con JDK 25). iOS necesita un Mac; el proyecto Xcode `iosApp` aún no existe.
+Requisitos: JDK 21+ (LiteRT-LM para escritorio está compilado para Java 21) y Android SDK (compileSdk 37.2). Si `java` no está en el PATH, usa el JBR de Android Studio: `export JAVA_HOME=/home/juan/Descargas/android-studio/jbr` (se ha probado con JDK 25). iOS necesita un Mac; el proyecto Xcode `iosApp` aún no existe.
 
 ## Tests
 
 - Dominio: `core/domain/src/commonTest` (usa `Fixtures.kt`).
 - Datos: `core/data/src/jvmTest` (SQLite en JVM, con Turbine).
-- Asistente: `core/assistant/src/commonTest` (modelo guionizado `ScriptedLanguageModel`).
+- Asistente: `core/assistant/src/commonTest` (modelo guionizado `ScriptedLanguageModel`) y `core/assistant-litert/src/jvmTest` (descarga, mapeo a LiteRT-LM).
 - ViewModels y formato: `composeApp/src/commonTest` (coroutines-test + Turbine).
 - Toda regla de negocio nueva o cambiada lleva test en el módulo donde vive. Ejecuta los tests antes de dar una tarea por terminada.
 

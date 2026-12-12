@@ -31,14 +31,32 @@ di/            assistantModule (Koin)
 Depende solo de `core:domain`. La presentación (`AssistantViewModel`) está en `composeApp`.
 Mientras no haya motor, Koin registra `UnavailableLanguageModel` y el asistente aparece como no disponible.
 
+## Módulo `core:assistant-litert` (Android y escritorio)
+
+- `LiteRtLanguageModel`: implementa `LocalLanguageModel` con LiteRT-LM 0.19.1. Carga el motor la primera vez
+  (GPU y, si falla, CPU en Android; CPU en escritorio), abre una conversación por petición con el historial y
+  la llamada automática a herramientas desactivada. `LiteRtMapping` traduce mensajes y herramientas.
+- `LiteRtModelInstaller`: implementa `ModelInstaller`. Estado inicial: no disponible (dispositivo sin arm64/x86_64
+  o con menos de ~6 GB de RAM), descargable o listo (el archivo existe y mide lo esperado).
+  `install()` exige red sin límite de datos y espacio libre (modelo + 500 MB).
+- `ModelDownloader`: descarga a `.part`, retoma con Range y verifica tamaño y SHA-256 antes de dejar el archivo final.
+- Modelo: `gemma-4-E2B-it.litertlm` (2.588.147.712 bytes) de `litert-community/gemma-4-E2B-it-litert-lm`,
+  fijado a una revisión concreta (`LiteRtModelFile.GEMMA_4_E2B`). Se guarda en `filesDir/models` (Android) o
+  `~/.micontabilidad/models` (escritorio).
+- El código que usa LiteRT-LM está en `src/litertMain` y se compila para Android (`litertlm-android`) y JVM
+  (`litertlm-jvm`): Google publica la misma API en dos artefactos que no son multiplataforma.
+- Se usa LiteRT-LM 0.19.1 y no 0.20.x porque `litertlm-jvm` 0.20 está compilado para Java 25.
+- `androidApp` y `desktopApp` cargan `liteRtAssistantModule` después de los módulos comunes
+  (`initKoin(platformModules = ...)`), sustituyendo a `UnavailableLanguageModel`. iOS sigue sin motor.
+
 ## Fases
 
-1. **Base (hecha):** módulo, herramientas, propuestas con confirmación y deshacer, ViewModel, tests con
+1. **Base (hecha, PR #2):** módulo, herramientas, propuestas con confirmación y deshacer, ViewModel, tests con
    un modelo guionizado. Validación de categoría en `SaveMovementUseCase`.
-2. **Motor en Android y escritorio:** implementar `LocalLanguageModel` y `ModelInstaller` con LiteRT-LM
-   (`androidMain`/`jvmMain` de un módulo nuevo o de `core:assistant`), descarga de Gemma 4 E2B con progreso,
-   Wi-Fi y comprobación de espacio y hash. Detectar dispositivos sin RAM suficiente (Unavailable).
-   Medir latencia, RAM y precisión con frases en español.
+2. **Motor en Android y escritorio (hecha):** módulo `core:assistant-litert` (ver abajo). Pendiente de
+   medir en un móvil real latencia, RAM y precisión con frases en español.
+   Mejoras posibles: descarga con WorkManager para que siga con la app cerrada, y reutilizar la
+   conversación entre pasos en vez de volver a procesar todo el historial en cada petición.
 3. **Pantalla del asistente:** chat, tarjetas de propuesta con antes/después, botón Deshacer, estado de
    descarga. Textos en `strings.xml`.
 4. **Ampliaciones:** Gemini Nano (ML Kit) como motor alternativo en Android compatibles; Apple Foundation
