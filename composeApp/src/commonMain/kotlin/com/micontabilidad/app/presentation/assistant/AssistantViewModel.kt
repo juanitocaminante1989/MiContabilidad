@@ -11,6 +11,7 @@ import com.micontabilidad.assistant.proposal.AppliedProposal
 import com.micontabilidad.assistant.proposal.ApplyProposalUseCase
 import com.micontabilidad.assistant.proposal.UndoAppliedProposalUseCase
 import com.micontabilidad.domain.model.MovementValidationException
+import com.micontabilidad.domain.usecase.ObserveCategoriesUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +29,7 @@ class AssistantViewModel(
     private val askAssistant: AskAssistantUseCase,
     private val applyProposal: ApplyProposalUseCase,
     private val undoAppliedProposal: UndoAppliedProposalUseCase,
+    observeCategories: ObserveCategoriesUseCase,
 ) : ViewModel() {
 
     private val state = MutableStateFlow(AssistantUiState())
@@ -37,8 +39,12 @@ class AssistantViewModel(
     private var lastApplied: AppliedProposal? = null
     private var nextProposalId = 1L
 
-    val uiState: StateFlow<AssistantUiState> = combine(state, modelInstaller.availability) { state, availability ->
-        state.copy(availability = availability)
+    val uiState: StateFlow<AssistantUiState> = combine(
+        state,
+        modelInstaller.availability,
+        observeCategories(),
+    ) { state, availability, categories ->
+        state.copy(availability = availability, categoryNames = categories.associate { it.id to it.name })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AssistantUiState())
 
     fun onInstallModel() {

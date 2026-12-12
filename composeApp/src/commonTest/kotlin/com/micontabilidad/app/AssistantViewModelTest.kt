@@ -77,6 +77,7 @@ class AssistantViewModelTest {
                 movements,
             ),
             undoAppliedProposal = UndoAppliedProposalUseCase(movements),
+            observeCategories = observeCategories,
         )
     }
 
@@ -169,6 +170,15 @@ class AssistantViewModelTest {
                 AssistantUiError.Installation(com.micontabilidad.assistant.model.AssistantError.METERED_NETWORK),
                 expectMostRecentItem().error,
             )
+        }
+    }
+
+    @Test
+    fun categoryNamesAreExposedForProposalCards() = runTest(dispatcher) {
+        val viewModel = viewModel(Scripted())
+        viewModel.uiState.test {
+            advanceUntilIdle()
+            assertEquals("Otros", expectMostRecentItem().categoryNames[3])
         }
     }
 }

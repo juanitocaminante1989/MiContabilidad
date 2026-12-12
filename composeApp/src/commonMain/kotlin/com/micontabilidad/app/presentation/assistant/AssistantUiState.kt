@@ -29,6 +29,8 @@ data class AssistantUiState(
     val availability: ModelAvailability = ModelAvailability.Unavailable(UnavailableReason.NOT_IMPLEMENTED),
     val conversation: List<ConversationItem> = emptyList(),
     val proposals: List<PendingProposal> = emptyList(),
+    /** Nombre de cada categoría por id, para mostrar las propuestas. */
+    val categoryNames: Map<Long, String> = emptyMap(),
     /** Hay una propuesta aplicada que se puede deshacer. */
     val canUndo: Boolean = false,
     val isThinking: Boolean = false,

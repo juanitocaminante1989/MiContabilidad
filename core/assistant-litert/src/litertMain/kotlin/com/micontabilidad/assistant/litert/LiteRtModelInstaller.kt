@@ -5,6 +5,10 @@ import com.micontabilidad.assistant.model.AssistantError
 import com.micontabilidad.assistant.model.AssistantException
 import com.micontabilidad.assistant.model.ModelAvailability
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +20,9 @@ import java.io.File
  * Gestiona el archivo del modelo en [directory]: si el dispositivo lo admite, si ya está descargado y
  * su descarga con progreso. El archivo final solo existe tras verificar tamaño y hash, así que al
  * arrancar basta con comprobar que está y que mide lo esperado.
+ *
+ * La descarga corre en un ámbito propio: si quien llama a [install] se cancela (p. ej. el usuario sale
+ * de la pantalla), la descarga sigue mientras la app esté abierta.
  */
 class LiteRtModelInstaller(
     private val model: LiteRtModelFile,
@@ -28,10 +35,13 @@ class LiteRtModelInstaller(
 
     private val state = MutableStateFlow(initialState())
     private val mutex = Mutex()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val availability: StateFlow<ModelAvailability> = state.asStateFlow()
 
-    override suspend fun install() = mutex.withLock {
+    override suspend fun install() = scope.async { installNow() }.await()
+
+    private suspend fun installNow() = mutex.withLock {
         if (state.value !is ModelAvailability.Downloadable) return@withLock
         if (capabilities.isOnMeteredNetwork()) throw AssistantException(AssistantError.METERED_NETWORK)
         directory.mkdirs()

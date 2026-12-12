@@ -5,11 +5,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.micontabilidad.app.navigation.AssistantRoute
 import com.micontabilidad.app.navigation.CategoriesRoute
 import com.micontabilidad.app.navigation.MonthRoute
 import com.micontabilidad.app.navigation.MovementEditorRoute
 import com.micontabilidad.app.navigation.StatsRoute
 import com.micontabilidad.app.navigation.TransferRoute
+import com.micontabilidad.app.ui.assistant.AssistantRoute as AssistantDestination
 import com.micontabilidad.app.ui.categories.CategoriesRoute as CategoriesDestination
 import com.micontabilidad.app.ui.editor.MovementEditorRoute as MovementEditorDestination
 import com.micontabilidad.app.ui.month.MonthRoute as MonthDestination
@@ -30,11 +32,13 @@ fun App() {
                     onOpenCategories = { navController.navigate(CategoriesRoute) },
                     onOpenStats = { navController.navigate(StatsRoute) },
                     onOpenTransfer = { navController.navigate(TransferRoute) },
+                    onOpenAssistant = { navController.navigate(AssistantRoute) },
                 )
             }
             composable<CategoriesRoute> { CategoriesDestination(onBack = { navController.popBackStack() }) }
             composable<StatsRoute> { StatsDestination(onBack = { navController.popBackStack() }) }
             composable<TransferRoute> { TransferDestination(onBack = { navController.popBackStack() }) }
+            composable<AssistantRoute> { AssistantDestination(onBack = { navController.popBackStack() }) }
             composable<MovementEditorRoute> { entry ->
                 val route = entry.toRoute<MovementEditorRoute>()
                 MovementEditorDestination(
