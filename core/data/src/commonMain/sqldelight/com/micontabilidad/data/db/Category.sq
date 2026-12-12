@@ -1,6 +1,8 @@
 CREATE TABLE CategoryEntity (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL UNIQUE
+    name TEXT NOT NULL UNIQUE,
+    -- Color ARGB opcional (0xAARRGGBB).
+    color INTEGER
 );
 
 INSERT INTO CategoryEntity (name) VALUES
@@ -18,7 +20,26 @@ selectAll:
 SELECT * FROM CategoryEntity ORDER BY name COLLATE NOCASE;
 
 insert:
-INSERT INTO CategoryEntity (name) VALUES (?);
+INSERT INTO CategoryEntity (name, color) VALUES (?, ?);
+
+update:
+UPDATE CategoryEntity SET name = ?, color = ? WHERE id = ?;
+
+reassignMovements:
+UPDATE MovementEntity SET category_id = :newId WHERE category_id = :oldId;
+
+deleteBudget:
+DELETE FROM BudgetEntity WHERE category_id = ?;
+
+deleteById:
+DELETE FROM CategoryEntity WHERE id = ?;
 
 lastInsertedId:
 SELECT last_insert_rowid();
+
+-- Copia de seguridad.
+insertWithId:
+INSERT INTO CategoryEntity (id, name, color) VALUES (?, ?, ?);
+
+deleteAll:
+DELETE FROM CategoryEntity;

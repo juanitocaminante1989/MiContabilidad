@@ -18,6 +18,8 @@ internal data class MovementRow(
     val startDate: String,
     val isRecurring: Long,
     val endDate: String?,
+    val recurrenceUnit: String,
+    val recurrenceInterval: Long,
     val effectiveFrom: String,
     val amountCents: Long,
 )
@@ -33,9 +35,14 @@ internal fun movementRow(
     startDate: String,
     isRecurring: Long,
     endDate: String?,
+    recurrenceUnit: String,
+    recurrenceInterval: Long,
     effectiveFrom: String,
     amountCents: Long,
-) = MovementRow(id, title, type, nature, categoryId, startDate, isRecurring, endDate, effectiveFrom, amountCents)
+) = MovementRow(
+    id, title, type, nature, categoryId, startDate, isRecurring, endDate,
+    recurrenceUnit, recurrenceInterval, effectiveFrom, amountCents,
+)
 
 /** Agrupa las filas por movimiento y reconstruye cada agregado con su historial. */
 internal fun List<MovementRow>.toMovements(): List<Movement> =
@@ -48,16 +55,35 @@ internal fun List<MovementRow>.toMovements(): List<Movement> =
             nature = MovementNature.valueOf(head.nature),
             categoryId = head.categoryId,
             startDate = LocalDate.parse(head.startDate),
-            recurrence = if (head.isRecurring == 1L) {
-                Recurrence.Monthly(until = head.endDate?.let(LocalDate::parse))
-            } else {
-                Recurrence.None
-            },
+            recurrence = head.toRecurrence(),
             amountHistory = rows.map { AmountChange(LocalDate.parse(it.effectiveFrom), Money(it.amountCents)) },
         )
     }
 
+private const val UNIT_MONTH = "MONTH"
+private const val UNIT_WEEK = "WEEK"
+
+private fun MovementRow.toRecurrence(): Recurrence {
+    if (isRecurring != 1L) return Recurrence.None
+    val until = endDate?.let(LocalDate::parse)
+    return if (recurrenceUnit == UNIT_WEEK) {
+        Recurrence.Weekly(recurrenceInterval.toInt(), until)
+    } else {
+        Recurrence.everyMonths(recurrenceInterval.toInt(), until)
+    }
+}
+
 internal val Movement.isRecurringFlag: Long get() = if (isRecurring) 1L else 0L
 
 internal val Movement.endDateOrNull: String?
-    get() = (recurrence as? Recurrence.Monthly)?.until?.toString()
+    get() = (recurrence as? Recurrence.Repeating)?.until?.toString()
+
+internal val Movement.recurrenceUnit: String
+    get() = if (recurrence is Recurrence.Weekly) UNIT_WEEK else UNIT_MONTH
+
+internal val Movement.recurrenceInterval: Long
+    get() = when (val rule = recurrence) {
+        is Recurrence.Weekly -> rule.weeks.toLong()
+        is Recurrence.EveryMonths -> rule.months.toLong()
+        else -> 1L
+    }

@@ -1,0 +1,20 @@
+-- Preferencias clave-valor.
+CREATE TABLE SettingEntity (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+);
+
+selectByKey:
+SELECT value FROM SettingEntity WHERE key = ?;
+
+selectAll:
+SELECT key, value FROM SettingEntity;
+
+upsert:
+INSERT OR REPLACE INTO SettingEntity (key, value) VALUES (?, ?);
+
+deleteByKey:
+DELETE FROM SettingEntity WHERE key = ?;
+
+deleteAll:
+DELETE FROM SettingEntity;

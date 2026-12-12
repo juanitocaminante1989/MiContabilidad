@@ -1,9 +1,10 @@
 package com.micontabilidad.domain.usecase
 
+import com.micontabilidad.domain.model.Budget
 import com.micontabilidad.domain.model.Category
 import com.micontabilidad.domain.model.MonthSummary
 import com.micontabilidad.domain.model.Movement
-import com.micontabilidad.domain.model.MovementOccurrence
+import com.micontabilidad.domain.repository.BudgetRepository
 import com.micontabilidad.domain.repository.CategoryRepository
 import com.micontabilidad.domain.repository.MovementRepository
 import kotlinx.coroutines.flow.Flow
@@ -14,32 +15,19 @@ import kotlinx.datetime.YearMonth
 class ObserveMonthSummaryUseCase(
     private val movementRepository: MovementRepository,
     private val categoryRepository: CategoryRepository,
+    private val budgetRepository: BudgetRepository,
 ) {
     operator fun invoke(month: YearMonth): Flow<MonthSummary> =
         combine(
             movementRepository.observeMovementsIn(month),
             categoryRepository.observeCategories(),
-        ) { movements, categories -> buildSummary(month, movements, categories) }
+            budgetRepository.observeBudgets(),
+        ) { movements, categories, budgets -> buildSummary(month, movements, categories, budgets) }
 
     internal fun buildSummary(
         month: YearMonth,
         movements: List<Movement>,
         categories: List<Category>,
-    ): MonthSummary {
-        val categoriesById = categories.associateBy { it.id }
-        val occurrences = movements.mapNotNull { movement ->
-            val date = movement.occurrenceDateIn(month) ?: return@mapNotNull null
-            MovementOccurrence(
-                movementId = movement.id,
-                title = movement.title,
-                type = movement.type,
-                nature = movement.nature,
-                category = categoriesById[movement.categoryId],
-                date = date,
-                amount = movement.amountAt(date),
-                isRecurring = movement.isRecurring,
-            )
-        }.sortedWith(compareBy({ it.date }, { it.title }))
-        return MonthSummary(month, occurrences)
-    }
+        budgets: List<Budget> = emptyList(),
+    ): MonthSummary = buildMonthSummary(month, movements, categories, budgets)
 }

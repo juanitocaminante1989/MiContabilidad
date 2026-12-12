@@ -15,12 +15,15 @@ import com.micontabilidad.domain.usecase.GetMovementUseCase
 import com.micontabilidad.domain.usecase.MovementInput
 import com.micontabilidad.domain.usecase.ObserveCategoriesUseCase
 import com.micontabilidad.domain.usecase.SaveMovementUseCase
+import com.micontabilidad.domain.usecase.StopRecurrenceUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 
 /**
  * Alta y edición de un movimiento.
@@ -37,6 +40,7 @@ class MovementEditorViewModel(
     private val saveMovement: SaveMovementUseCase,
     private val changeAmountFromDate: ChangeAmountFromDateUseCase,
     private val deleteMovement: DeleteMovementUseCase,
+    private val stopRecurrence: StopRecurrenceUseCase,
 ) : ViewModel() {
 
     private val today = dateProvider.today()
@@ -48,6 +52,7 @@ class MovementEditorViewModel(
             isLoading = movementId != null,
             date = startDate,
             amountChange = AmountChangeForm(from = startDate),
+            stopFrom = startDate,
         ),
     )
     val uiState: StateFlow<MovementEditorUiState> = _uiState.asStateFlow()
@@ -84,7 +89,17 @@ class MovementEditorViewModel(
 
     fun onDateChange(value: LocalDate) = _uiState.update { it.copy(date = value, error = null) }
 
-    fun onRecurringChange(value: Boolean) = _uiState.update { it.copy(isRecurring = value, error = null) }
+    /** Atajo para el interruptor "se repite": mensual si se activa, sin repetición si se desactiva. */
+    fun onRecurringChange(value: Boolean) =
+        onFrequencyChange(if (value) RecurrenceFrequency.MONTHLY else RecurrenceFrequency.NONE)
+
+    fun onFrequencyChange(value: RecurrenceFrequency) = _uiState.update {
+        it.copy(frequency = value, endDate = if (value == RecurrenceFrequency.NONE) null else it.endDate, error = null)
+    }
+
+    fun onIntervalChange(value: String) = _uiState.update { it.copy(intervalText = value.filter(Char::isDigit).take(3), error = null) }
+
+    fun onStopFromChange(value: LocalDate) = _uiState.update { it.copy(stopFrom = value) }
 
     fun onEndDateChange(value: LocalDate?) = _uiState.update { it.copy(endDate = value, error = null) }
 
@@ -100,6 +115,8 @@ class MovementEditorViewModel(
             ?: return _uiState.update { it.copy(error = EditorError.InvalidAmount) }
         val categoryId = state.categoryId
             ?: return _uiState.update { it.copy(error = EditorError.MissingCategory) }
+        val recurrence = state.toRecurrence()
+            ?: return _uiState.update { it.copy(error = EditorError.InvalidInterval) }
         val input = MovementInput(
             id = state.movementId,
             title = state.title,
@@ -107,7 +124,7 @@ class MovementEditorViewModel(
             nature = state.nature,
             categoryId = categoryId,
             date = state.date,
-            recurrence = if (state.isRecurring) Recurrence.Monthly(state.endDate) else Recurrence.None,
+            recurrence = recurrence,
             amount = amount,
         )
         runAction { saveMovement(input).map { } }
@@ -133,6 +150,24 @@ class MovementEditorViewModel(
         }
     }
 
+    /** Termina la repetición en la fecha elegida y recarga el movimiento con su nueva fecha de fin. */
+    fun onStopRecurrence() {
+        val id = movementId ?: return
+        val from = _uiState.value.stopFrom
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, error = null) }
+            stopRecurrence(id, from)
+                .onSuccess {
+                    val movement = getMovement(id)
+                    _uiState.update { state ->
+                        movement?.let { state.fillWith(it).copy(isSaving = false, categories = state.categories) }
+                            ?: state.copy(isSaving = false)
+                    }
+                }
+                .onFailure { error -> _uiState.update { it.copy(isSaving = false, error = error.toEditorError()) } }
+        }
+    }
+
     fun onDelete() {
         val id = movementId ?: return
         runAction { runCatching { deleteMovement(id) } }
@@ -150,19 +185,24 @@ class MovementEditorViewModel(
         }
     }
 
-    private fun MovementEditorUiState.fillWith(movement: Movement) = copy(
-        isLoading = false,
-        title = movement.title,
-        amountText = MoneyFormat.toInput(movement.amountHistory.first().amount),
-        type = movement.type,
-        nature = movement.nature,
-        categoryId = movement.categoryId,
-        date = movement.startDate,
-        isRecurring = movement.isRecurring,
-        endDate = (movement.recurrence as? Recurrence.Monthly)?.until,
-        amountHistory = movement.amountHistory,
-        amountChange = AmountChangeForm(from = maxOf(today, movement.startDate)),
-    )
+    private fun MovementEditorUiState.fillWith(movement: Movement): MovementEditorUiState {
+        val (frequency, interval) = movement.recurrence.toFrequency()
+        return copy(
+            isLoading = false,
+            title = movement.title,
+            amountText = MoneyFormat.toInput(movement.amountHistory.first().amount),
+            type = movement.type,
+            nature = movement.nature,
+            categoryId = movement.categoryId,
+            date = movement.startDate,
+            frequency = frequency,
+            intervalText = interval?.toString() ?: intervalText,
+            endDate = (movement.recurrence as? Recurrence.Repeating)?.until,
+            amountHistory = movement.amountHistory,
+            amountChange = AmountChangeForm(from = maxOf(today, movement.startDate)),
+            stopFrom = maxOf(today, movement.startDate.plus(1, DateTimeUnit.DAY)),
+        )
+    }
 
     private fun Throwable.toEditorError(): EditorError =
         (this as? MovementValidationException)?.let { EditorError.Validation(it.error) } ?: EditorError.Unexpected

@@ -2,10 +2,16 @@ package com.micontabilidad.data.di
 
 import app.cash.sqldelight.db.SqlDriver
 import com.micontabilidad.data.db.AccountingDatabase
+import com.micontabilidad.data.repository.SqlBackupRepository
+import com.micontabilidad.data.repository.SqlBudgetRepository
 import com.micontabilidad.data.repository.SqlCategoryRepository
 import com.micontabilidad.data.repository.SqlMovementRepository
+import com.micontabilidad.data.repository.SqlSettingsRepository
+import com.micontabilidad.domain.repository.BackupRepository
+import com.micontabilidad.domain.repository.BudgetRepository
 import com.micontabilidad.domain.repository.CategoryRepository
 import com.micontabilidad.domain.repository.MovementRepository
+import com.micontabilidad.domain.repository.SettingsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -28,6 +34,9 @@ val dataModule: Module = module {
     single { AccountingDatabase(get<SqlDriverFactory>().create()) }
     single<MovementRepository> { SqlMovementRepository(get(), get(IoDispatcher)) }
     single<CategoryRepository> { SqlCategoryRepository(get(), get(IoDispatcher)) }
+    single<BudgetRepository> { SqlBudgetRepository(get(), get(IoDispatcher)) }
+    single<SettingsRepository> { SqlSettingsRepository(get(), get(IoDispatcher)) }
+    single<BackupRepository> { SqlBackupRepository(get(), get(IoDispatcher)) }
 }
 
 internal expect val platformDataModule: Module

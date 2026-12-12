@@ -6,6 +6,8 @@ import com.micontabilidad.data.db.AccountingDatabase
 import com.micontabilidad.data.mapper.endDateOrNull
 import com.micontabilidad.data.mapper.isRecurringFlag
 import com.micontabilidad.data.mapper.movementRow
+import com.micontabilidad.data.mapper.recurrenceInterval
+import com.micontabilidad.data.mapper.recurrenceUnit
 import com.micontabilidad.data.mapper.toMovements
 import com.micontabilidad.domain.model.Movement
 import com.micontabilidad.domain.repository.MovementRepository
@@ -22,10 +24,10 @@ internal class SqlMovementRepository(
 
     private val queries = database.movementQueries
 
-    override fun observeMovementsIn(month: YearMonth): Flow<List<Movement>> =
+    override fun observeMovementsBetween(from: YearMonth, to: YearMonth): Flow<List<Movement>> =
         queries.selectActiveBetween(
-            monthEnd = month.lastDay.toString(),
-            monthStart = month.firstDay.toString(),
+            monthEnd = to.lastDay.toString(),
+            monthStart = from.firstDay.toString(),
             mapper = ::movementRow,
         )
             .asFlow()
@@ -47,6 +49,8 @@ internal class SqlMovementRepository(
                     start_date = movement.startDate.toString(),
                     is_recurring = movement.isRecurringFlag,
                     end_date = movement.endDateOrNull,
+                    recurrence_unit = movement.recurrenceUnit,
+                    recurrence_interval = movement.recurrenceInterval,
                 )
                 queries.lastInsertedId().executeAsOne()
             } else {
@@ -58,6 +62,8 @@ internal class SqlMovementRepository(
                     start_date = movement.startDate.toString(),
                     is_recurring = movement.isRecurringFlag,
                     end_date = movement.endDateOrNull,
+                    recurrence_unit = movement.recurrenceUnit,
+                    recurrence_interval = movement.recurrenceInterval,
                     id = movement.id,
                 )
                 movement.id

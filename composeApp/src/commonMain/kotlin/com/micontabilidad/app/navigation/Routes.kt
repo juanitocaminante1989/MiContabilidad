@@ -5,6 +5,15 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object MonthRoute
 
+@Serializable
+data object CategoriesRoute
+
+@Serializable
+data object StatsRoute
+
+@Serializable
+data object TransferRoute
+
 /**
  * @param movementId movimiento a editar o `null` para crear uno nuevo.
  * @param date fecha ISO propuesta para el alta (normalmente dentro del mes visible).

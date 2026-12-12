@@ -7,7 +7,10 @@ CREATE TABLE MovementEntity (
     category_id INTEGER NOT NULL REFERENCES CategoryEntity(id),
     start_date TEXT NOT NULL,
     is_recurring INTEGER NOT NULL,
-    end_date TEXT
+    end_date TEXT,
+    -- Repetición: unidad MONTH o WEEK y cada cuántas unidades (solo si is_recurring = 1).
+    recurrence_unit TEXT NOT NULL DEFAULT 'MONTH',
+    recurrence_interval INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE AmountChangeEntity (
@@ -39,12 +42,13 @@ WHERE m.id = ?
 ORDER BY a.effective_from;
 
 insert:
-INSERT INTO MovementEntity (title, type, nature, category_id, start_date, is_recurring, end_date)
-VALUES (?, ?, ?, ?, ?, ?, ?);
+INSERT INTO MovementEntity (title, type, nature, category_id, start_date, is_recurring, end_date, recurrence_unit, recurrence_interval)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 update:
 UPDATE MovementEntity
-SET title = ?, type = ?, nature = ?, category_id = ?, start_date = ?, is_recurring = ?, end_date = ?
+SET title = ?, type = ?, nature = ?, category_id = ?, start_date = ?, is_recurring = ?, end_date = ?,
+    recurrence_unit = ?, recurrence_interval = ?
 WHERE id = ?;
 
 lastInsertedId:
@@ -58,3 +62,20 @@ INSERT INTO AmountChangeEntity (movement_id, effective_from, amount_cents) VALUE
 
 deleteAmountChanges:
 DELETE FROM AmountChangeEntity WHERE movement_id = ?;
+
+-- Copia de seguridad: lectura y sustitución completa.
+selectAll:
+SELECT m.*, a.effective_from, a.amount_cents
+FROM MovementEntity m
+JOIN AmountChangeEntity a ON a.movement_id = m.id
+ORDER BY m.id, a.effective_from;
+
+insertWithId:
+INSERT INTO MovementEntity (id, title, type, nature, category_id, start_date, is_recurring, end_date, recurrence_unit, recurrence_interval)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteAll:
+DELETE FROM MovementEntity;
+
+deleteAllAmountChanges:
+DELETE FROM AmountChangeEntity;

@@ -46,6 +46,9 @@ sqldelight {
     databases {
         create("AccountingDatabase") {
             packageName.set("com.micontabilidad.data.db")
+            // Instantáneas de cada versión del esquema (N.db): permiten verificar las migraciones .sqm.
+            schemaOutputDirectory.set(file("src/commonMain/sqldelight/databases"))
+            verifyMigrations.set(true)
         }
     }
 }

@@ -12,7 +12,7 @@
     <string name="expenses_by_category">Gastos por categoría</string>
     <string name="incomes_by_category">Ingresos por categoría</string>
     <string name="no_category">Sin categoría</string>
-    <string name="monthly">Mensual</string>
+    <string name="recurring">Recurrente</string>
     <string name="fixed">Fijo</string>
     <string name="variable">Variable</string>
 
@@ -46,4 +46,107 @@
     <string name="error_not_found">El movimiento ya no existe.</string>
     <string name="error_category">Elige un tipo.</string>
     <string name="error_unexpected">No se ha podido guardar. Inténtalo de nuevo.</string>
+
+    <!-- Repetición -->
+    <string name="repeats">Repetición</string>
+    <string name="freq_none">No se repite</string>
+    <string name="freq_weekly">Cada semana</string>
+    <string name="freq_every_n_weeks">Cada N semanas</string>
+    <string name="freq_monthly">Cada mes</string>
+    <string name="freq_quarterly">Cada 3 meses (trimestral)</string>
+    <string name="freq_semiannual">Cada 6 meses (semestral)</string>
+    <string name="freq_yearly">Cada año</string>
+    <string name="freq_every_n_months">Cada N meses</string>
+    <string name="interval_weeks">Número de semanas</string>
+    <string name="interval_months">Número de meses</string>
+    <string name="error_interval">Introduce un intervalo válido (semanas: 1 a 52; meses: 1 a 120).</string>
+    <string name="error_not_recurring">Este movimiento no se repite.</string>
+    <string name="stop_title">Dejar de repetir</string>
+    <string name="stop_help">Los meses anteriores se conservan; desde esta fecha el movimiento deja de contarse. Para reanudarlo, activa la fecha de fin y quítala.</string>
+    <string name="stop_from">Dejar de repetir desde</string>
+    <string name="stop_action">Dejar de repetir</string>
+
+    <!-- Pantalla principal -->
+    <string name="more_options">Más opciones</string>
+    <string name="menu_categories">Categorías y presupuestos</string>
+    <string name="menu_stats">Resumen anual y previsión</string>
+    <string name="menu_transfer">Copia de seguridad y exportación</string>
+    <string name="search">Buscar y filtrar</string>
+    <string name="search_hint">Título o categoría</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="clear_filters">Quitar filtros</string>
+    <string name="fixed_plural">Fijos</string>
+    <string name="variable_plural">Variables</string>
+    <string name="expenses_filter">Gastos</string>
+    <string name="incomes_filter">Ingresos</string>
+    <string name="all_categories">Todas las categorías</string>
+    <string name="no_results">Ningún movimiento coincide con los filtros.</string>
+    <string name="reminders_title">Avisos</string>
+    <string name="upcoming_payments">Próximos pagos</string>
+    <string name="budgets_title">Presupuestos del mes</string>
+    <string name="budget_progress">%1$s de %2$s</string>
+    <string name="budget_exceeded">Superado</string>
+    <string name="budget_near">Cerca del límite</string>
+
+    <!-- Categorías y presupuestos -->
+    <string name="categories_title">Categorías y presupuestos</string>
+    <string name="add_category">Nueva categoría</string>
+    <string name="edit_category">Editar categoría</string>
+    <string name="category_name">Nombre</string>
+    <string name="category_color">Color</string>
+    <string name="no_color">Sin color</string>
+    <string name="budget_monthly">Presupuesto mensual (€)</string>
+    <string name="budget_none">Sin presupuesto</string>
+    <string name="budget_limit_value">Límite: %1$s al mes</string>
+    <string name="budget_hint">Déjalo vacío para quitar el presupuesto</string>
+    <string name="delete_category">Eliminar categoría</string>
+    <string name="delete_category_help">Sus movimientos pasarán a otra categoría. Elige cuál:</string>
+    <string name="move_to">Mover los movimientos a</string>
+    <string name="edit">Editar</string>
+    <string name="error_category_empty">Escribe un nombre.</string>
+    <string name="error_category_duplicate">Ya existe una categoría con ese nombre.</string>
+    <string name="error_category_not_found">La categoría ya no existe.</string>
+    <string name="error_category_replacement">Elige otra categoría a la que mover los movimientos.</string>
+
+    <!-- Resumen y previsión -->
+    <string name="stats_title">Resumen y previsión</string>
+    <string name="tab_year">Año</string>
+    <string name="tab_forecast">Previsión</string>
+    <string name="previous_year">Año anterior</string>
+    <string name="next_year">Año siguiente</string>
+    <string name="year_totals">Total del año</string>
+    <string name="monthly_evolution">Evolución mensual</string>
+    <string name="vs_previous">respecto al mes anterior</string>
+    <string name="average_expense_by_category">Gasto medio mensual por categoría</string>
+    <string name="forecast_help">Estimación del saldo con los movimientos ya registrados. Del mes actual solo cuenta lo que queda después de hoy.</string>
+    <string name="current_balance">Saldo actual (€)</string>
+    <string name="end_balance">Saldo a fin de mes</string>
+    <string name="error_balance">Introduce un saldo válido (por ejemplo 1250,50 o -80).</string>
+    <string name="no_data">Todavía no hay datos.</string>
+
+    <!-- Copia de seguridad y exportación -->
+    <string name="transfer_title">Copia de seguridad y exportación</string>
+    <string name="backup_section">Copia de seguridad</string>
+    <string name="backup_help">Guarda todos tus datos en un archivo JSON y restáuralos cuando quieras, por ejemplo en otro dispositivo.</string>
+    <string name="export_backup">Guardar copia</string>
+    <string name="restore_backup">Restaurar copia</string>
+    <string name="csv_section">Hoja de cálculo (CSV)</string>
+    <string name="csv_export_help">Exporta todos los movimientos de un año, listos para abrir en Excel.</string>
+    <string name="export_csv">Exportar año</string>
+    <string name="import_section">Importar extracto del banco</string>
+    <string name="import_help">Lee un CSV del banco (fecha, concepto, importe) y lo añade como movimientos puntuales, sin duplicar los ya importados.</string>
+    <string name="import_csv">Importar CSV</string>
+    <string name="restore_confirm_title">¿Restaurar la copia?</string>
+    <string name="restore_confirm_text">Se sustituirán todos los datos actuales por los de la copia. Esta acción no se puede deshacer.</string>
+    <string name="restore">Restaurar</string>
+    <string name="import_confirm_title">Importar extracto</string>
+    <string name="import_confirm_text">Se añadirán %1$s movimientos nuevos (%2$s ya existían y %3$s filas se ignorarán). Se guardarán en la categoría Otros.</string>
+    <string name="import_action">Importar</string>
+    <string name="msg_backup_saved">Copia guardada.</string>
+    <string name="msg_csv_saved">CSV guardado.</string>
+    <string name="msg_backup_restored">Copia restaurada: %1$s categorías y %2$s movimientos.</string>
+    <string name="msg_csv_imported">Importados %1$s movimientos (%2$s duplicados omitidos, %3$s filas ignoradas).</string>
+    <string name="msg_nothing_to_import">No se ha encontrado ningún movimiento en el archivo.</string>
+    <string name="msg_invalid_backup">El archivo no es una copia de seguridad válida. No se ha cambiado nada.</string>
+    <string name="msg_failed">No se ha podido completar la operación.</string>
 </resources>

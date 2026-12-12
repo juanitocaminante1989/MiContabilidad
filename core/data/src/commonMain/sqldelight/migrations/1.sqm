@@ -1,0 +1,15 @@
+-- Versión 1 → 2: recurrencias semanales y cada N meses, color de categoría, presupuestos y preferencias.
+ALTER TABLE MovementEntity ADD COLUMN recurrence_unit TEXT NOT NULL DEFAULT 'MONTH';
+ALTER TABLE MovementEntity ADD COLUMN recurrence_interval INTEGER NOT NULL DEFAULT 1;
+
+ALTER TABLE CategoryEntity ADD COLUMN color INTEGER;
+
+CREATE TABLE BudgetEntity (
+    category_id INTEGER PRIMARY KEY REFERENCES CategoryEntity(id) ON DELETE CASCADE,
+    limit_cents INTEGER NOT NULL
+);
+
+CREATE TABLE SettingEntity (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+);

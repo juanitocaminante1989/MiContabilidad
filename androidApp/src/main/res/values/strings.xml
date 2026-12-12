@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Mi contabilidad</string>
+    <string name="reminders_channel_name">Avisos</string>
+    <string name="reminders_channel_description">Pagos que vencen pronto y presupuestos cerca del límite</string>
 </resources>

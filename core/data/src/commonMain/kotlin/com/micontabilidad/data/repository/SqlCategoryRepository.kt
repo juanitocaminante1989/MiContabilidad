@@ -17,14 +17,26 @@ internal class SqlCategoryRepository(
     private val queries = database.categoryQueries
 
     override fun observeCategories(): Flow<List<Category>> =
-        queries.selectAll { id, name -> Category(id, name) }
+        queries.selectAll { id, name, color -> Category(id, name, color) }
             .asFlow()
             .mapToList(dispatcher)
 
-    override suspend fun add(name: String): Long = withContext(dispatcher) {
+    override suspend fun add(name: String, color: Long?): Long = withContext(dispatcher) {
         queries.transactionWithResult {
-            queries.insert(name)
+            queries.insert(name, color)
             queries.lastInsertedId().executeAsOne()
+        }
+    }
+
+    override suspend fun update(id: Long, name: String, color: Long?) {
+        withContext(dispatcher) { queries.update(name, color, id) }
+    }
+
+    override suspend fun delete(id: Long, reassignTo: Long) = withContext(dispatcher) {
+        queries.transaction {
+            queries.reassignMovements(newId = reassignTo, oldId = id)
+            queries.deleteBudget(id)
+            queries.deleteById(id)
         }
     }
 }

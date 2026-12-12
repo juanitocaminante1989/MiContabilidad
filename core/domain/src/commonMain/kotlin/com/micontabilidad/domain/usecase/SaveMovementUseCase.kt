@@ -44,7 +44,7 @@ class SaveMovementUseCase(
     private fun validate(input: MovementInput) {
         if (input.title.isBlank()) throw MovementValidationException(MovementError.EMPTY_TITLE)
         if (!input.amount.isPositive) throw MovementValidationException(MovementError.NON_POSITIVE_AMOUNT)
-        val until = (input.recurrence as? Recurrence.Monthly)?.until
+        val until = (input.recurrence as? Recurrence.Repeating)?.until
         if (until != null && until < input.date) {
             throw MovementValidationException(MovementError.END_BEFORE_START)
         }

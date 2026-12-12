@@ -7,6 +7,11 @@ import com.micontabilidad.domain.model.MovementNature
 import com.micontabilidad.domain.model.MovementType
 import com.micontabilidad.domain.model.Recurrence
 import com.micontabilidad.domain.repository.MovementRepository
+import com.micontabilidad.domain.repository.BudgetRepository
+import com.micontabilidad.domain.repository.CategoryRepository
+import com.micontabilidad.domain.repository.SettingsRepository
+import com.micontabilidad.domain.model.Budget
+import com.micontabilidad.domain.model.Category
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -38,7 +43,8 @@ class InMemoryMovementRepository : MovementRepository {
     private val items = MutableStateFlow<Map<Long, Movement>>(emptyMap())
     private var nextId = 1L
 
-    override fun observeMovementsIn(month: YearMonth): Flow<List<Movement>> = items.map { it.values.toList() }
+    override fun observeMovementsBetween(from: YearMonth, to: YearMonth): Flow<List<Movement>> =
+        items.map { it.values.toList() }
 
     override suspend fun getMovement(id: Long): Movement? = items.value[id]
 
@@ -50,5 +56,49 @@ class InMemoryMovementRepository : MovementRepository {
 
     override suspend fun delete(id: Long) {
         items.value = items.value - id
+    }
+}
+
+class InMemoryCategoryRepository(
+    initial: List<Category> = listOf(Category(1, "Streaming"), Category(2, "Nómina"), Category(3, "Supermercados")),
+) : CategoryRepository {
+    val items = MutableStateFlow(initial)
+    private var nextId = (initial.maxOfOrNull { it.id } ?: 0) + 1
+    var lastReassignment: Pair<Long, Long>? = null
+
+    override fun observeCategories(): Flow<List<Category>> = items
+    override suspend fun add(name: String, color: Long?): Long {
+        val id = nextId++
+        items.value = items.value + Category(id, name, color)
+        return id
+    }
+    override suspend fun update(id: Long, name: String, color: Long?) {
+        items.value = items.value.map { if (it.id == id) it.copy(name = name, color = color) else it }
+    }
+    override suspend fun delete(id: Long, reassignTo: Long) {
+        lastReassignment = id to reassignTo
+        items.value = items.value.filterNot { it.id == id }
+    }
+}
+
+class InMemoryBudgetRepository : BudgetRepository {
+    val items = MutableStateFlow<List<Budget>>(emptyList())
+    override fun observeBudgets(): Flow<List<Budget>> = items
+    override suspend fun set(categoryId: Long, limit: Money) {
+        items.value = items.value.filterNot { it.categoryId == categoryId } + Budget(categoryId, limit)
+    }
+    override suspend fun remove(categoryId: Long) {
+        items.value = items.value.filterNot { it.categoryId == categoryId }
+    }
+}
+
+class InMemorySettingsRepository : SettingsRepository {
+    private val values = MutableStateFlow<Map<String, String>>(emptyMap())
+    override fun observe(key: String): Flow<String?> = values.map { it[key] }
+    override suspend fun put(key: String, value: String) {
+        values.value = values.value + (key to value)
+    }
+    override suspend fun remove(key: String) {
+        values.value = values.value - key
     }
 }

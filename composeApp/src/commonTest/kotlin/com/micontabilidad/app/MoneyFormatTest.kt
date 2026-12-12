@@ -30,4 +30,15 @@ class MoneyFormatTest {
         assertEquals("1234,05", MoneyFormat.toInput(Money(123405)))
         assertEquals("12", MoneyFormat.toInput(Money(1200)))
     }
+
+    @Test
+    fun parsesSignedBalancesAndKeepsTheSignWhenEditing() {
+        assertEquals(Money(-8050), MoneyFormat.parseSigned("-80,50"))
+        assertEquals(Money(8050), MoneyFormat.parseSigned("80,50"))
+        assertNull(MoneyFormat.parseSigned("--1"))
+        assertNull(MoneyFormat.parseSigned("-"))
+        assertEquals("-0,50", MoneyFormat.toInput(Money(-50)))
+        assertEquals("-120,05", MoneyFormat.toInput(Money(-12005)))
+        assertEquals(Money(-50), MoneyFormat.parseSigned(MoneyFormat.toInput(Money(-50))))
+    }
 }

@@ -1,0 +1,17 @@
+-- Límite mensual de gasto por categoría.
+CREATE TABLE BudgetEntity (
+    category_id INTEGER PRIMARY KEY REFERENCES CategoryEntity(id) ON DELETE CASCADE,
+    limit_cents INTEGER NOT NULL
+);
+
+selectAll:
+SELECT category_id, limit_cents FROM BudgetEntity;
+
+upsert:
+INSERT OR REPLACE INTO BudgetEntity (category_id, limit_cents) VALUES (?, ?);
+
+deleteByCategory:
+DELETE FROM BudgetEntity WHERE category_id = ?;
+
+deleteAll:
+DELETE FROM BudgetEntity;

@@ -15,7 +15,9 @@ import com.micontabilidad.domain.usecase.DeleteMovementUseCase
 import com.micontabilidad.domain.usecase.GetMovementUseCase
 import com.micontabilidad.domain.usecase.ObserveCategoriesUseCase
 import com.micontabilidad.domain.usecase.ObserveMonthSummaryUseCase
+import com.micontabilidad.domain.usecase.ObserveRemindersUseCase
 import com.micontabilidad.domain.usecase.SaveMovementUseCase
+import com.micontabilidad.domain.usecase.StopRecurrenceUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -43,10 +45,8 @@ class ViewModelsTest {
     private val today = LocalDate(2027, 3, 15)
     private val dateProvider = DateProvider { today }
     private val movements = FakeMovementRepository()
-    private val categories = object : CategoryRepository {
-        override fun observeCategories(): Flow<List<Category>> = flowOf(listOf(Category(1, "Casa"), Category(2, "Streaming")))
-        override suspend fun add(name: String): Long = 3
-    }
+    private val categories = FakeCategoryRepository(listOf(Category(1, "Casa"), Category(2, "Streaming")))
+    private val budgets = FakeBudgetRepository()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -63,14 +63,23 @@ class ViewModelsTest {
         saveMovement = SaveMovementUseCase(movements),
         changeAmountFromDate = ChangeAmountFromDateUseCase(movements),
         deleteMovement = DeleteMovementUseCase(movements),
+        stopRecurrence = StopRecurrenceUseCase(movements),
+    )
+
+    private fun monthViewModel() = MonthViewModel(
+        observeMonthSummary = ObserveMonthSummaryUseCase(movements, categories, budgets),
+        observeCategories = ObserveCategoriesUseCase(categories),
+        observeReminders = ObserveRemindersUseCase(movements, categories, budgets, dateProvider),
+        dateProvider = dateProvider,
     )
 
     @Test
     fun monthViewModelNavigatesBetweenMonths() = runTest(dispatcher) {
-        val viewModel = MonthViewModel(ObserveMonthSummaryUseCase(movements, categories), dateProvider)
+        val viewModel = monthViewModel()
         viewModel.uiState.test {
             assertEquals(YearMonth(2027, 3), awaitItem().month)
-            assertTrue(awaitItem().summary != null)
+            val loaded = expectMostRecentAfterIdle()
+            assertTrue(loaded.summary != null)
             viewModel.onNextMonth()
             val next = expectMostRecentAfterIdle()
             assertEquals(YearMonth(2027, 4), next.month)
@@ -142,20 +151,4 @@ class ViewModelsTest {
             dispatcher.scheduler.advanceUntilIdle()
             expectMostRecentItem()
         }
-}
-
-private class FakeMovementRepository : MovementRepository {
-    private val items = MutableStateFlow<Map<Long, Movement>>(emptyMap())
-    private var nextId = 1L
-
-    override fun observeMovementsIn(month: YearMonth): Flow<List<Movement>> = items.map { it.values.toList() }
-    override suspend fun getMovement(id: Long): Movement? = items.value[id]
-    override suspend fun save(movement: Movement): Long {
-        val id = if (movement.id == Movement.NO_ID) nextId++ else movement.id
-        items.value = items.value + (id to movement.copy(id = id))
-        return id
-    }
-    override suspend fun delete(id: Long) {
-        items.value = items.value - id
-    }
 }

@@ -6,6 +6,7 @@ enum class MovementError {
     NON_POSITIVE_AMOUNT,
     END_BEFORE_START,
     NOT_FOUND,
+    NOT_RECURRING,
 }
 
 class MovementValidationException(val error: MovementError) : IllegalArgumentException(error.name)

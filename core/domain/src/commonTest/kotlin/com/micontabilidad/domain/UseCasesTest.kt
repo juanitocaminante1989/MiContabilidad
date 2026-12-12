@@ -1,6 +1,5 @@
 package com.micontabilidad.domain
 
-import com.micontabilidad.domain.model.Category
 import com.micontabilidad.domain.model.MovementError
 import com.micontabilidad.domain.model.MovementNature
 import com.micontabilidad.domain.model.MovementType
@@ -10,10 +9,7 @@ import com.micontabilidad.domain.usecase.ChangeAmountFromDateUseCase
 import com.micontabilidad.domain.usecase.MovementInput
 import com.micontabilidad.domain.usecase.ObserveMonthSummaryUseCase
 import com.micontabilidad.domain.usecase.SaveMovementUseCase
-import com.micontabilidad.domain.repository.CategoryRepository
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -24,14 +20,10 @@ import kotlin.test.assertTrue
 class UseCasesTest {
 
     private val movements = InMemoryMovementRepository()
-    private val categories = object : CategoryRepository {
-        override fun observeCategories(): Flow<List<Category>> =
-            flowOf(listOf(Category(1, "Streaming"), Category(2, "Nómina"), Category(3, "Supermercados")))
-        override suspend fun add(name: String): Long = error("not used")
-    }
+    private val categories = InMemoryCategoryRepository()
     private val save = SaveMovementUseCase(movements)
     private val changeAmount = ChangeAmountFromDateUseCase(movements)
-    private val summary = ObserveMonthSummaryUseCase(movements, categories)
+    private val summary = ObserveMonthSummaryUseCase(movements, categories, InMemoryBudgetRepository())
 
     private fun input(
         title: String,

@@ -48,10 +48,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.micontabilidad.app.presentation.editor.EditorError
 import com.micontabilidad.app.presentation.editor.MovementEditorUiState
+import com.micontabilidad.app.presentation.editor.RecurrenceFrequency
 import com.micontabilidad.app.presentation.editor.MovementEditorViewModel
 import com.micontabilidad.app.presentation.format.DateFormat
 import com.micontabilidad.app.presentation.format.MoneyFormat
 import com.micontabilidad.app.resources.Res
+import com.micontabilidad.app.resources.*
 import com.micontabilidad.app.resources.amount
 import com.micontabilidad.app.resources.amount_history
 import com.micontabilidad.app.resources.apply_change
@@ -121,11 +123,14 @@ data class MovementEditorActions(
     val onNatureChange: (MovementNature) -> Unit,
     val onCategoryChange: (Long) -> Unit,
     val onDateChange: (LocalDate) -> Unit,
-    val onRecurringChange: (Boolean) -> Unit,
+    val onFrequencyChange: (RecurrenceFrequency) -> Unit,
+    val onIntervalChange: (String) -> Unit,
     val onEndDateChange: (LocalDate?) -> Unit,
     val onAmountChangeDateChange: (LocalDate) -> Unit,
     val onAmountChangeAmountChange: (String) -> Unit,
     val onApplyAmountChange: () -> Unit,
+    val onStopFromChange: (LocalDate) -> Unit,
+    val onStopRecurrence: () -> Unit,
     val onSave: () -> Unit,
     val onDelete: () -> Unit,
     val onErrorShown: () -> Unit,
@@ -138,11 +143,14 @@ private fun MovementEditorViewModel.toActions() = MovementEditorActions(
     onNatureChange = ::onNatureChange,
     onCategoryChange = ::onCategoryChange,
     onDateChange = ::onDateChange,
-    onRecurringChange = ::onRecurringChange,
+    onFrequencyChange = ::onFrequencyChange,
+    onIntervalChange = ::onIntervalChange,
     onEndDateChange = ::onEndDateChange,
     onAmountChangeDateChange = ::onAmountChangeDateChange,
     onAmountChangeAmountChange = ::onAmountChangeAmountChange,
     onApplyAmountChange = ::onApplyAmountChange,
+    onStopFromChange = ::onStopFromChange,
+    onStopRecurrence = ::onStopRecurrence,
     onSave = ::onSave,
     onDelete = ::onDelete,
     onErrorShown = ::onErrorShown,
@@ -196,6 +204,9 @@ fun MovementEditorScreen(state: MovementEditorUiState, actions: MovementEditorAc
             if (state.canChangeAmountFromDate) {
                 AmountChangeSection(state, actions)
             }
+            if (state.canStopRecurrence) {
+                StopRecurrenceSection(state, actions)
+            }
         }
     }
 }
@@ -236,7 +247,23 @@ private fun MovementForm(state: MovementEditorUiState, actions: MovementEditorAc
         onDateChange = actions.onDateChange,
         modifier = Modifier.fillMaxWidth(),
     )
-    LabeledSwitch(stringResource(Res.string.repeats_monthly), state.isRecurring, actions.onRecurringChange)
+    FrequencyDropdown(state.frequency, actions.onFrequencyChange)
+    if (state.needsInterval) {
+        OutlinedTextField(
+            value = state.intervalText,
+            onValueChange = actions.onIntervalChange,
+            label = {
+                Text(
+                    stringResource(
+                        if (state.frequency == RecurrenceFrequency.EVERY_N_WEEKS) Res.string.interval_weeks else Res.string.interval_months,
+                    ),
+                )
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     if (state.isRecurring) {
         LabeledSwitch(stringResource(Res.string.has_end_date), state.endDate != null) { enabled ->
             actions.onEndDateChange(if (enabled) state.date else null)
@@ -293,6 +320,69 @@ private fun AmountChangeSection(state: MovementEditorUiState, actions: MovementE
     }
 }
 
+@Composable
+private fun StopRecurrenceSection(state: MovementEditorUiState, actions: MovementEditorActions) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(Res.string.stop_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(Res.string.stop_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            DateField(
+                label = stringResource(Res.string.stop_from),
+                date = state.stopFrom,
+                onDateChange = actions.onStopFromChange,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedButton(
+                onClick = actions.onStopRecurrence,
+                enabled = !state.isSaving,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(Res.string.stop_action)) }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FrequencyDropdown(selected: RecurrenceFrequency, onSelect: (RecurrenceFrequency) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = stringResource(selected.label()),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(stringResource(Res.string.repeats)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            RecurrenceFrequency.entries.forEach { frequency ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(frequency.label())) },
+                    onClick = {
+                        onSelect(frequency)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun RecurrenceFrequency.label(): StringResource = when (this) {
+    RecurrenceFrequency.NONE -> Res.string.freq_none
+    RecurrenceFrequency.WEEKLY -> Res.string.freq_weekly
+    RecurrenceFrequency.EVERY_N_WEEKS -> Res.string.freq_every_n_weeks
+    RecurrenceFrequency.MONTHLY -> Res.string.freq_monthly
+    RecurrenceFrequency.QUARTERLY -> Res.string.freq_quarterly
+    RecurrenceFrequency.SEMIANNUAL -> Res.string.freq_semiannual
+    RecurrenceFrequency.YEARLY -> Res.string.freq_yearly
+    RecurrenceFrequency.EVERY_N_MONTHS -> Res.string.freq_every_n_months
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CategoryDropdown(state: MovementEditorUiState, onSelect: (Long) -> Unit) {
@@ -344,6 +434,7 @@ private fun LabeledSwitch(label: String, checked: Boolean, onCheckedChange: (Boo
 
 private fun EditorError.message(): StringResource = when (this) {
     EditorError.InvalidAmount -> Res.string.error_amount
+    EditorError.InvalidInterval -> Res.string.error_interval
     EditorError.MissingCategory -> Res.string.error_category
     EditorError.Unexpected -> Res.string.error_unexpected
     is EditorError.Validation -> when (error) {
@@ -351,5 +442,6 @@ private fun EditorError.message(): StringResource = when (this) {
         MovementError.NON_POSITIVE_AMOUNT -> Res.string.error_amount
         MovementError.END_BEFORE_START -> Res.string.error_end_before_start
         MovementError.NOT_FOUND -> Res.string.error_not_found
+        MovementError.NOT_RECURRING -> Res.string.error_not_recurring
     }
 }

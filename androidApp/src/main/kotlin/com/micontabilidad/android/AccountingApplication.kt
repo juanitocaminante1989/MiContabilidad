@@ -8,5 +8,6 @@ class AccountingApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         initKoin { androidContext(this@AccountingApplication) }
+        ReminderWorker.schedule(this)
     }
 }

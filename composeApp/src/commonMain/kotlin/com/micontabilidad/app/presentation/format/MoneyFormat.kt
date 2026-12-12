@@ -18,11 +18,19 @@ object MoneyFormat {
         return Money(units * 100 + decimals)
     }
 
-    /** Texto editable sin separador de miles: "1234,50". */
+    /** Como [parse], pero admite un signo "-" delante (saldos en negativo). */
+    fun parseSigned(text: String): Money? {
+        val clean = text.trim()
+        return if (clean.startsWith("-")) parse(clean.removePrefix("-"))?.let { -it } else parse(clean)
+    }
+
+    /** Texto editable sin separador de miles: "1234,50" o "-0,50". */
     fun toInput(money: Money): String {
-        val units = money.cents / 100
-        val decimals = abs(money.cents % 100)
-        return if (decimals == 0L) "$units" else "$units,${decimals.toString().padStart(2, '0')}"
+        val sign = if (money.cents < 0) "-" else ""
+        val absolute = abs(money.cents)
+        val units = absolute / 100
+        val decimals = absolute % 100
+        return if (decimals == 0L) "$sign$units" else "$sign$units,${decimals.toString().padStart(2, '0')}"
     }
 
     /** Texto para mostrar: "1.234,50 €". */
