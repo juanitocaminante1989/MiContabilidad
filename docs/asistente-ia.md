@@ -57,7 +57,16 @@ Mientras no haya motor, Koin registra `UnavailableLanguageModel` y el asistente 
    medir en un móvil real latencia, RAM y precisión con frases en español.
    Mejoras posibles: descarga con WorkManager para que siga con la app cerrada, y reutilizar la
    conversación entre pasos en vez de volver a procesar todo el historial en cada petición.
-3. **Pantalla del asistente:** chat, tarjetas de propuesta con antes/después, botón Deshacer, estado de
-   descarga. Textos en `strings.xml`.
+3. **Pantalla del asistente (hecha):** `ui/assistant/AssistantScreen.kt`, accesible desde el menú ⋮ del mes
+   («Asistente (IA local)»). Muestra el botón de descarga del modelo y su progreso, el chat, tarjetas de
+   propuesta con antes/después (Guardar / Descartar) y la barra Deshacer. Textos en `strings.xml`.
+   La descarga sigue aunque se salga de la pantalla (mientras la app esté abierta).
+
+### Cómo probarlo
+
+1. Abre la app en Android (≥ 6 GB de RAM, arm64) o escritorio (Linux/macOS/Windows de 64 bits, ≥ 6 GB de RAM).
+2. Menú ⋮ → «Asistente (IA local)» → «Descargar modelo» (2,6 GB, solo con Wi-Fi o red sin límite).
+3. Cuando termine, escribe una pregunta («¿Cuánto he gastado este mes?») o pide un movimiento
+   («Añade un gasto de 12,50 € en comida hoy») y confirma la propuesta.
 4. **Ampliaciones:** Gemini Nano (ML Kit) como motor alternativo en Android compatibles; Apple Foundation
    Models en iOS; opcionalmente columna `source` (MANUAL/CSV/IA) con migración para trazabilidad.

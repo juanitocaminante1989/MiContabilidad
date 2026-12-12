@@ -14,6 +14,9 @@ data object StatsRoute
 @Serializable
 data object TransferRoute
 
+@Serializable
+data object AssistantRoute
+
 /**
  * @param movementId movimiento a editar o `null` para crear uno nuevo.
  * @param date fecha ISO propuesta para el alta (normalmente dentro del mes visible).

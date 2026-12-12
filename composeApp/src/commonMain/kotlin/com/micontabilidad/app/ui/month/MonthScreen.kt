@@ -77,6 +77,7 @@ fun MonthRoute(
     onOpenCategories: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenTransfer: () -> Unit,
+    onOpenAssistant: () -> Unit,
     viewModel: MonthViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -97,6 +98,7 @@ fun MonthRoute(
             onOpenCategories = onOpenCategories,
             onOpenStats = onOpenStats,
             onOpenTransfer = onOpenTransfer,
+            onOpenAssistant = onOpenAssistant,
         ),
     )
 }
@@ -116,6 +118,7 @@ data class MonthActions(
     val onOpenCategories: () -> Unit,
     val onOpenStats: () -> Unit,
     val onOpenTransfer: () -> Unit,
+    val onOpenAssistant: () -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -147,6 +150,7 @@ fun MonthScreen(state: MonthUiState, actions: MonthActions) {
                             Icon(Icons.Filled.MoreVert, stringResource(Res.string.more_options))
                         }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            MenuEntry(Res.string.menu_assistant) { showMenu = false; actions.onOpenAssistant() }
                             MenuEntry(Res.string.menu_categories) { showMenu = false; actions.onOpenCategories() }
                             MenuEntry(Res.string.menu_stats) { showMenu = false; actions.onOpenStats() }
                             MenuEntry(Res.string.menu_transfer) { showMenu = false; actions.onOpenTransfer() }

@@ -437,12 +437,15 @@ private fun EditorError.message(): StringResource = when (this) {
     EditorError.InvalidInterval -> Res.string.error_interval
     EditorError.MissingCategory -> Res.string.error_category
     EditorError.Unexpected -> Res.string.error_unexpected
-    is EditorError.Validation -> when (error) {
-        MovementError.EMPTY_TITLE -> Res.string.error_empty_title
-        MovementError.NON_POSITIVE_AMOUNT -> Res.string.error_amount
-        MovementError.END_BEFORE_START -> Res.string.error_end_before_start
-        MovementError.NOT_FOUND -> Res.string.error_not_found
-        MovementError.NOT_RECURRING -> Res.string.error_not_recurring
-        MovementError.CATEGORY_NOT_FOUND -> Res.string.error_category_not_found
-    }
+    is EditorError.Validation -> error.message()
+}
+
+/** Texto de un error de validación de movimientos; también lo usa el asistente al aplicar propuestas. */
+internal fun MovementError.message(): StringResource = when (this) {
+    MovementError.EMPTY_TITLE -> Res.string.error_empty_title
+    MovementError.NON_POSITIVE_AMOUNT -> Res.string.error_amount
+    MovementError.END_BEFORE_START -> Res.string.error_end_before_start
+    MovementError.NOT_FOUND -> Res.string.error_not_found
+    MovementError.NOT_RECURRING -> Res.string.error_not_recurring
+    MovementError.CATEGORY_NOT_FOUND -> Res.string.error_category_not_found
 }
