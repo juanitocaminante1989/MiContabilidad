@@ -1,5 +1,6 @@
 package com.micontabilidad.app.presentation.assistant
 
+import com.micontabilidad.assistant.model.AssistantError
 import com.micontabilidad.assistant.model.ModelAvailability
 import com.micontabilidad.assistant.model.UnavailableReason
 import com.micontabilidad.assistant.proposal.AssistantProposal
@@ -17,6 +18,9 @@ data class PendingProposal(val id: Long, val proposal: AssistantProposal)
 sealed interface AssistantUiError {
     data object ModelUnavailable : AssistantUiError
     data object NoAnswer : AssistantUiError
+
+    /** No se pudo descargar el modelo: red con límite de datos, falta de espacio o descarga fallida. */
+    data class Installation(val error: AssistantError) : AssistantUiError
     data class Validation(val error: MovementError) : AssistantUiError
     data object Unexpected : AssistantUiError
 }

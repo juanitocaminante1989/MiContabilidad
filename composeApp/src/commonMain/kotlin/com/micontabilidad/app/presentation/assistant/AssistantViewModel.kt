@@ -103,9 +103,14 @@ class AssistantViewModel(
         it.copy(
             error = when {
                 error is MovementValidationException -> AssistantUiError.Validation(error.error)
-                error is AssistantException && error.error == AssistantError.MODEL_UNAVAILABLE ->
-                    AssistantUiError.ModelUnavailable
-                error is AssistantException -> AssistantUiError.NoAnswer
+                error is AssistantException -> when (error.error) {
+                    AssistantError.MODEL_UNAVAILABLE -> AssistantUiError.ModelUnavailable
+                    AssistantError.TOO_MANY_STEPS -> AssistantUiError.NoAnswer
+                    AssistantError.METERED_NETWORK,
+                    AssistantError.INSUFFICIENT_STORAGE,
+                    AssistantError.DOWNLOAD_FAILED,
+                    -> AssistantUiError.Installation(error.error)
+                }
                 else -> AssistantUiError.Unexpected
             },
         )

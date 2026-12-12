@@ -32,6 +32,7 @@ dependencyResolutionManagement {
 include(":core:domain")
 include(":core:data")
 include(":core:assistant")
+include(":core:assistant-litert")
 include(":composeApp")
 include(":androidApp")
 include(":desktopApp")

@@ -149,4 +149,26 @@ class AssistantViewModelTest {
             assertEquals(AssistantUiError.ModelUnavailable, expectMostRecentItem().error)
         }
     }
+
+    @Test
+    fun downloadErrorsAreShownAsInstallationErrors() = runTest(dispatcher) {
+        val installer = object : ModelInstaller {
+            override val availability: StateFlow<ModelAvailability> =
+                MutableStateFlow(ModelAvailability.Downloadable(2_588_147_712L))
+            override suspend fun install() =
+                throw com.micontabilidad.assistant.model.AssistantException(
+                    com.micontabilidad.assistant.model.AssistantError.METERED_NETWORK,
+                )
+        }
+        val viewModel = viewModel(Scripted(), installer)
+        viewModel.uiState.test {
+            awaitItem()
+            viewModel.onInstallModel()
+            advanceUntilIdle()
+            assertEquals(
+                AssistantUiError.Installation(com.micontabilidad.assistant.model.AssistantError.METERED_NETWORK),
+                expectMostRecentItem().error,
+            )
+        }
+    }
 }

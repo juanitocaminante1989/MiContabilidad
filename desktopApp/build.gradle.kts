@@ -8,6 +8,7 @@ plugins {
 
 dependencies {
     implementation(projects.composeApp)
+    implementation(projects.core.assistantLitert)
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutines.swing)
 }

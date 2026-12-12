@@ -27,7 +27,7 @@ androidApp / desktopApp / (iOS)   → puntos de entrada de cada plataforma
         │
 composeApp                        → presentación (ViewModels + UiState) y UI Compose, DI con Koin
         │
-core:assistant                    → asistente con LLM local (ver docs/asistente-ia.md)
+core:assistant(-litert)           → asistente con LLM local y su motor LiteRT-LM (ver docs/asistente-ia.md)
         │
 core:data                         → SQLDelight, repositorios, drivers por plataforma
         │
@@ -59,7 +59,7 @@ core:domain                       → modelos, reglas de negocio, interfaces de 
 
 ## Cómo ejecutar
 
-Requisitos: JDK 17+ y Android SDK (compileSdk 37.2).
+Requisitos: JDK 21+ y Android SDK (compileSdk 37.2).
 
 ```bash
 ./gradlew :desktopApp:run            # escritorio
