@@ -27,6 +27,8 @@ androidApp / desktopApp / (iOS)   → puntos de entrada de cada plataforma
         │
 composeApp                        → presentación (ViewModels + UiState) y UI Compose, DI con Koin
         │
+core:assistant                    → asistente con LLM local (ver docs/asistente-ia.md)
+        │
 core:data                         → SQLDelight, repositorios, drivers por plataforma
         │
 core:domain                       → modelos, reglas de negocio, interfaces de repositorio y casos de uso

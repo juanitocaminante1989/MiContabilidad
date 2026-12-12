@@ -1,10 +1,12 @@
 package com.micontabilidad.app.di
 
+import com.micontabilidad.app.presentation.assistant.AssistantViewModel
 import com.micontabilidad.app.presentation.categories.CategoriesViewModel
 import com.micontabilidad.app.presentation.editor.MovementEditorViewModel
 import com.micontabilidad.app.presentation.month.MonthViewModel
 import com.micontabilidad.app.presentation.stats.StatsViewModel
 import com.micontabilidad.app.presentation.transfer.TransferViewModel
+import com.micontabilidad.assistant.di.assistantModule
 import com.micontabilidad.data.di.dataModule
 import com.micontabilidad.domain.time.DateProvider
 import com.micontabilidad.domain.time.SystemDateProvider
@@ -68,6 +70,7 @@ val presentationModule = module {
     viewModelOf(::CategoriesViewModel)
     viewModelOf(::StatsViewModel)
     viewModelOf(::TransferViewModel)
+    viewModelOf(::AssistantViewModel)
     viewModel { params ->
         MovementEditorViewModel(
             movementId = params.values.getOrNull(0) as Long?,
@@ -83,7 +86,7 @@ val presentationModule = module {
     }
 }
 
-val appModules = listOf(dataModule, domainModule, presentationModule)
+val appModules = listOf(dataModule, domainModule, assistantModule, presentationModule)
 
 /** Punto de entrada común de la inyección de dependencias; cada plataforma añade lo suyo en [config]. */
 fun initKoin(config: KoinAppDeclaration? = null): KoinApplication = startKoin {

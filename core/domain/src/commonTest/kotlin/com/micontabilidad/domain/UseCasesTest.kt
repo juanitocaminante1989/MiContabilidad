@@ -21,7 +21,7 @@ class UseCasesTest {
 
     private val movements = InMemoryMovementRepository()
     private val categories = InMemoryCategoryRepository()
-    private val save = SaveMovementUseCase(movements)
+    private val save = SaveMovementUseCase(movements, categories)
     private val changeAmount = ChangeAmountFromDateUseCase(movements)
     private val summary = ObserveMonthSummaryUseCase(movements, categories, InMemoryBudgetRepository())
 
@@ -90,5 +90,12 @@ class UseCasesTest {
         assertEquals(MovementError.EMPTY_TITLE, (blank.exceptionOrNull() as MovementValidationException).error)
         assertEquals(MovementError.NON_POSITIVE_AMOUNT, (zero.exceptionOrNull() as MovementValidationException).error)
         assertTrue(badEnd.exceptionOrNull() is MovementValidationException)
+    }
+
+    @Test
+    fun movementWithUnknownCategoryIsRejected() = runTest {
+        val result = save(input("Luz", MovementType.EXPENSE, 50, LocalDate(2027, 1, 1), categoryId = 99))
+
+        assertEquals(MovementError.CATEGORY_NOT_FOUND, (result.exceptionOrNull() as MovementValidationException).error)
     }
 }

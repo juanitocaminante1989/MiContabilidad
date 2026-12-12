@@ -31,6 +31,7 @@ dependencyResolutionManagement {
 
 include(":core:domain")
 include(":core:data")
+include(":core:assistant")
 include(":composeApp")
 include(":androidApp")
 include(":desktopApp")

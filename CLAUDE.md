@@ -9,12 +9,13 @@ y muestra el desglose mensual por categoría. Más detalle en `README.md`.
 ```
 androidApp / desktopApp / (iOS) → puntos de entrada
 composeApp                      → ViewModels + UiState, UI Compose, DI (Koin)
+core:assistant                  → asistente con LLM local: herramientas, propuestas, bucle de conversación
 core:data                       → SQLDelight, repositorios, drivers por plataforma
 core:domain                     → modelos, reglas, interfaces de repositorio, casos de uso
 ```
 
 Las dependencias solo apuntan hacia el dominio. Nunca importes `composeApp` ni `core:data` desde `core:domain`,
-ni `composeApp` desde `core:data`.
+ni `composeApp` desde `core:data`. `core:assistant` depende solo de `core:domain`.
 
 ## Reglas de código
 
@@ -34,6 +35,14 @@ ni `composeApp` desde `core:data`.
 - Versiones y dependencias solo en `gradle/libs.versions.toml`.
 - Esquema SQLDelight (versión 2): tablas en `core/data/src/commonMain/sqldelight/.../db/` (`MovementEntity`, `AmountChangeEntity`, `CategoryEntity`, `BudgetEntity`, `SettingEntity`; fechas en ISO-8601 como `TEXT`). **Todo cambio de esquema necesita una migración** `migrations/N.sqm` (de la versión N a N+1) y una instantánea nueva (`./gradlew :core:data:generateCommonMainAccountingDatabaseSchema`, genera `databases/N+1.db`); `verifyMigrations` está activo, así que `./gradlew :core:data:verifySqlDelightMigration` falla si migración y `.sq` no coinciden. Las columnas nuevas van al final de la tabla y con `DEFAULT`. Añade un test de migración en `SqlFeaturesTest`. La conversión fila→dominio está en `core/data/.../mapper/MovementRow.kt`.
 - DI (Koin) en `composeApp/.../di/AppModule.kt`: `domainModule` (casos de uso con `factoryOf`), `presentationModule` (`viewModelOf`; `MovementEditorViewModel` se construye a mano con parámetros) y `dataModule` en `core:data`.
+
+## Asistente (`core:assistant`)
+
+Diseño y fases en `docs/asistente-ia.md`. Reglas:
+- El modelo nunca escribe datos: las herramientas de escritura devuelven una `AssistantProposal` y solo se guarda al confirmarla, con `ApplyProposalUseCase` (que usa los casos de uso del dominio y restaura el movimiento si un paso falla). La IA no borra.
+- Las herramientas devuelven cifras ya calculadas por el dominio (importes como texto en euros con punto, `"12.50"`); los importes que llegan del modelo se convierten con `AmountParser`, nunca con `Double`.
+- Una herramienta nueva implementa `AssistantTool`, se registra en `assistantModule` y lleva test con `ScriptedLanguageModel`.
+- El motor es un puerto (`LocalLanguageModel`, `ModelInstaller`); sin motor se usa `UnavailableLanguageModel`.
 
 ## Funcionalidades (resumen)
 
@@ -56,7 +65,7 @@ Categorías editables con color y presupuesto mensual, recurrencias (semanal, ca
 ```bash
 ./gradlew :desktopApp:run                                              # ejecutar en escritorio
 ./gradlew :androidApp:installDebug                                     # Android (dispositivo/emulador)
-./gradlew :core:domain:jvmTest :core:data:jvmTest :composeApp:jvmTest  # todos los tests
+./gradlew :core:domain:jvmTest :core:data:jvmTest :core:assistant:jvmTest :composeApp:jvmTest  # todos los tests
 ```
 
 Requisitos: JDK 17+ y Android SDK (compileSdk 37.2). Si `java` no está en el PATH, usa el JBR de Android Studio: `export JAVA_HOME=/home/juan/Descargas/android-studio/jbr` (se ha probado con JDK 25). iOS necesita un Mac; el proyecto Xcode `iosApp` aún no existe.
@@ -65,6 +74,7 @@ Requisitos: JDK 17+ y Android SDK (compileSdk 37.2). Si `java` no está en el PA
 
 - Dominio: `core/domain/src/commonTest` (usa `Fixtures.kt`).
 - Datos: `core/data/src/jvmTest` (SQLite en JVM, con Turbine).
+- Asistente: `core/assistant/src/commonTest` (modelo guionizado `ScriptedLanguageModel`).
 - ViewModels y formato: `composeApp/src/commonTest` (coroutines-test + Turbine).
 - Toda regla de negocio nueva o cambiada lleva test en el módulo donde vive. Ejecuta los tests antes de dar una tarea por terminada.
 

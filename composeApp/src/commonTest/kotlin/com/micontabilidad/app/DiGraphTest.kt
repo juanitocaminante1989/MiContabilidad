@@ -1,5 +1,7 @@
 package com.micontabilidad.app
 
+import com.micontabilidad.app.presentation.assistant.AssistantViewModel
+import com.micontabilidad.assistant.di.assistantModule
 import com.micontabilidad.app.di.domainModule
 import com.micontabilidad.app.di.presentationModule
 import com.micontabilidad.app.presentation.categories.CategoriesViewModel
@@ -47,12 +49,13 @@ class DiGraphTest {
             single<SettingsRepository> { FakeSettingsRepository() }
             single<BackupRepository> { FakeBackupRepository(movements, categories, budgets) }
         }
-        val koin = koinApplication { modules(fakes, domainModule, presentationModule) }.koin
+        val koin = koinApplication { modules(fakes, domainModule, assistantModule, presentationModule) }.koin
 
         assertNotNull(koin.get<MonthViewModel>())
         assertNotNull(koin.get<CategoriesViewModel>())
         assertNotNull(koin.get<StatsViewModel>())
         assertNotNull(koin.get<TransferViewModel>())
+        assertNotNull(koin.get<AssistantViewModel>())
         assertNotNull(koin.get<MovementEditorViewModel> { org.koin.core.parameter.parametersOf(null, null) })
         // Lo usa el aviso diario de Android fuera de cualquier pantalla.
         assertNotNull(koin.get<ObserveRemindersUseCase>())
