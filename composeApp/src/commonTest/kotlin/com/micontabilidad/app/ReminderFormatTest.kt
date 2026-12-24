@@ -1,5 +1,6 @@
 package com.micontabilidad.app
 
+import com.micontabilidad.domain.model.AppLanguage
 import com.micontabilidad.app.presentation.format.ReminderFormat
 import com.micontabilidad.domain.model.BudgetProgress
 import com.micontabilidad.domain.model.Category
@@ -35,5 +36,17 @@ class ReminderFormatTest {
     @Test
     fun noRemindersMeansNoLines() {
         assertTrue(ReminderFormat.lines(Reminders(emptyList(), emptyList())).isEmpty())
+    }
+
+    @Test
+    fun linesUseTheChosenLanguageAndTheLedgerName() {
+        val reminders = Reminders(
+            upcomingPayments = emptyList(),
+            budgetAlerts = listOf(BudgetProgress(Category(1, "Ocio"), limit = Money(2000), spent = Money(3200))),
+        )
+        assertEquals(
+            listOf("Casa: Ocio budget exceeded: 32,00 € of 20,00 €"),
+            ReminderFormat.lines(reminders, AppLanguage.ENGLISH, ledgerName = "Casa"),
+        )
     }
 }

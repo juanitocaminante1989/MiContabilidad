@@ -20,6 +20,7 @@ internal data class MovementRow(
     val endDate: String?,
     val recurrenceUnit: String,
     val recurrenceInterval: Long,
+    val ledgerId: Long,
     val effectiveFrom: String,
     val amountCents: Long,
 )
@@ -37,11 +38,12 @@ internal fun movementRow(
     endDate: String?,
     recurrenceUnit: String,
     recurrenceInterval: Long,
+    ledgerId: Long,
     effectiveFrom: String,
     amountCents: Long,
 ) = MovementRow(
     id, title, type, nature, categoryId, startDate, isRecurring, endDate,
-    recurrenceUnit, recurrenceInterval, effectiveFrom, amountCents,
+    recurrenceUnit, recurrenceInterval, ledgerId, effectiveFrom, amountCents,
 )
 
 /** Agrupa las filas por movimiento y reconstruye cada agregado con su historial. */
@@ -50,6 +52,7 @@ internal fun List<MovementRow>.toMovements(): List<Movement> =
         val head = rows.first()
         Movement(
             id = head.id,
+            ledgerId = head.ledgerId,
             title = head.title,
             type = MovementType.valueOf(head.type),
             nature = MovementNature.valueOf(head.nature),

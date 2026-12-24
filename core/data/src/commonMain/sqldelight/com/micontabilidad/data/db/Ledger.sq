@@ -1,0 +1,27 @@
+-- Contabilidades independientes.
+CREATE TABLE LedgerEntity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    starting_balance_cents INTEGER NOT NULL DEFAULT 0
+);
+
+selectAll:
+SELECT id, name FROM LedgerEntity ORDER BY name COLLATE NOCASE;
+
+selectStartingBalance:
+SELECT starting_balance_cents FROM LedgerEntity WHERE id = ?;
+
+insert:
+INSERT INTO LedgerEntity (name) VALUES (?);
+
+rename:
+UPDATE LedgerEntity SET name = ? WHERE id = ?;
+
+updateStartingBalance:
+UPDATE LedgerEntity SET starting_balance_cents = ? WHERE id = ?;
+
+deleteById:
+DELETE FROM LedgerEntity WHERE id = ?;
+
+lastInsertedId:
+SELECT last_insert_rowid();

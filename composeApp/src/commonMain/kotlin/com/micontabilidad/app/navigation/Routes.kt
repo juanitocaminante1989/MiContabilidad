@@ -2,20 +2,27 @@ package com.micontabilidad.app.navigation
 
 import kotlinx.serialization.Serializable
 
+/** Pantalla principal: listado de contabilidades. */
 @Serializable
-data object MonthRoute
+data object LedgersRoute
 
 @Serializable
-data object CategoriesRoute
+data object SettingsRoute
 
 @Serializable
-data object StatsRoute
+data class MonthRoute(val ledgerId: Long)
 
 @Serializable
-data object TransferRoute
+data class CategoriesRoute(val ledgerId: Long)
 
 @Serializable
-data object AssistantRoute
+data class StatsRoute(val ledgerId: Long)
+
+@Serializable
+data class TransferRoute(val ledgerId: Long)
+
+@Serializable
+data class AssistantRoute(val ledgerId: Long)
 
 /**
  * @param movementId movimiento a editar o `null` para crear uno nuevo.
@@ -23,6 +30,7 @@ data object AssistantRoute
  */
 @Serializable
 data class MovementEditorRoute(
+    val ledgerId: Long,
     val movementId: Long? = null,
     val date: String? = null,
 )

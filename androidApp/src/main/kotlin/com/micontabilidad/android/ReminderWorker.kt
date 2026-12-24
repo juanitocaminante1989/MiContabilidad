@@ -1,5 +1,8 @@
 package com.micontabilidad.android
 
+import com.micontabilidad.domain.usecase.ObserveLedgersUseCase
+import com.micontabilidad.domain.usecase.ObserveAppSettingsUseCase
+import com.micontabilidad.domain.model.AppLanguage
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -27,10 +30,21 @@ import java.util.concurrent.TimeUnit
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params), KoinComponent {
 
     private val observeReminders: ObserveRemindersUseCase by inject()
+    private val observeLedgers: ObserveLedgersUseCase by inject()
+    private val observeSettings: ObserveAppSettingsUseCase by inject()
 
     override suspend fun doWork(): Result {
-        val lines = ReminderFormat.lines(observeReminders().first())
-        if (lines.isNotEmpty() && canNotify()) notify(lines)
+        val settings = observeSettings().first()
+        if (!settings.notificationsEnabled) return Result.success()
+        val ledgers = observeLedgers().first()
+        val lines = ledgers.flatMap { ledger ->
+            ReminderFormat.lines(
+                reminders = observeReminders(ledger.id).first(),
+                language = settings.language,
+                ledgerName = ledger.name.takeIf { ledgers.size > 1 },
+            )
+        }
+        if (lines.isNotEmpty() && canNotify()) notify(lines, settings.language)
         return Result.success()
     }
 
@@ -38,14 +52,14 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         ContextCompat.checkSelfPermission(applicationContext, Manifest.permission.POST_NOTIFICATIONS) ==
         PackageManager.PERMISSION_GRANTED
 
-    private fun notify(lines: List<String>) {
+    private fun notify(lines: List<String>, language: AppLanguage) {
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                applicationContext.getString(R.string.reminders_channel_name),
+                ReminderFormat.channelName(language),
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = applicationContext.getString(R.string.reminders_channel_description) },
+            ).apply { description = ReminderFormat.channelDescription(language) },
         )
         val open = PendingIntent.getActivity(
             applicationContext,
@@ -56,7 +70,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         val style = NotificationCompat.InboxStyle().also { inbox -> lines.forEach(inbox::addLine) }
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(ReminderFormat.TITLE)
+            .setContentTitle(ReminderFormat.title(language))
             .setContentText(lines.first())
             .setStyle(style)
             .setContentIntent(open)

@@ -4,7 +4,10 @@ import com.micontabilidad.domain.model.Budget
 import com.micontabilidad.domain.model.Category
 import com.micontabilidad.domain.model.Movement
 
-/** Todos los datos del usuario, tal y como se guardan y restauran en una copia de seguridad. */
+/** Clave del saldo de partida de la previsión dentro de [BackupData.settings]. */
+const val STARTING_BALANCE_KEY = "forecast_starting_balance_cents"
+
+/** Los datos de una contabilidad, tal y como se guardan y restauran en una copia de seguridad. */
 data class BackupData(
     val categories: List<Category>,
     val movements: List<Movement>,

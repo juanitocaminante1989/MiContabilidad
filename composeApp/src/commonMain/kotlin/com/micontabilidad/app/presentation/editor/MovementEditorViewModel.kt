@@ -32,6 +32,7 @@ import kotlinx.datetime.plus
  */
 @Suppress("LongParameterList")
 class MovementEditorViewModel(
+    private val ledgerId: Long,
     private val movementId: Long?,
     initialDate: LocalDate?,
     dateProvider: DateProvider,
@@ -69,7 +70,7 @@ class MovementEditorViewModel(
     }
 
     private fun load(id: Long) = viewModelScope.launch {
-        val movement = getMovement(id)
+        val movement = getMovement(ledgerId, id)
         if (movement == null) {
             _uiState.update { it.copy(isLoading = false, isFinished = true) }
             return@launch
@@ -119,6 +120,7 @@ class MovementEditorViewModel(
             ?: return _uiState.update { it.copy(error = EditorError.InvalidInterval) }
         val input = MovementInput(
             id = state.movementId,
+            ledgerId = ledgerId,
             title = state.title,
             type = state.type,
             nature = state.nature,
@@ -140,7 +142,7 @@ class MovementEditorViewModel(
             _uiState.update { it.copy(isSaving = true) }
             changeAmountFromDate(id, form.from, amount)
                 .onSuccess {
-                    val movement = getMovement(id)
+                    val movement = getMovement(ledgerId, id)
                     _uiState.update { state ->
                         val refreshed = movement?.let { state.copy(amountHistory = it.amountHistory) } ?: state
                         refreshed.copy(isSaving = false, amountChange = AmountChangeForm(from = form.from))
@@ -158,7 +160,7 @@ class MovementEditorViewModel(
             _uiState.update { it.copy(isSaving = true, error = null) }
             stopRecurrence(id, from)
                 .onSuccess {
-                    val movement = getMovement(id)
+                    val movement = getMovement(ledgerId, id)
                     _uiState.update { state ->
                         movement?.let { state.fillWith(it).copy(isSaving = false, categories = state.categories) }
                             ?: state.copy(isSaving = false)

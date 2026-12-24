@@ -130,6 +130,8 @@ object BackupCodec {
         }
         return Movement(
             id = id,
+            // La copia no guarda la contabilidad: se asigna al restaurar.
+            ledgerId = 0,
             title = title,
             type = MovementType.valueOf(type),
             nature = MovementNature.valueOf(nature),

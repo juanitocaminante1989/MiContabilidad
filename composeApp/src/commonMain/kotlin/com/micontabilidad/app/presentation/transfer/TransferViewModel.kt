@@ -36,6 +36,7 @@ data class TransferUiState(
 
 /** Exportación (copia JSON, CSV anual) e importación (copia JSON, extracto bancario CSV). */
 class TransferViewModel(
+    private val ledgerId: Long,
     dateProvider: DateProvider,
     private val exportBackup: ExportBackupUseCase,
     private val importBackup: ImportBackupUseCase,
@@ -55,9 +56,9 @@ class TransferViewModel(
 
     fun onNextYear() = _uiState.update { it.copy(year = it.year + 1) }
 
-    suspend fun backupContent(): String? = runCatching { exportBackup() }.getOrNull()
+    suspend fun backupContent(): String? = runCatching { exportBackup(ledgerId) }.getOrNull()
 
-    suspend fun csvContent(): String? = runCatching { exportCsv(_uiState.value.year) }.getOrNull()
+    suspend fun csvContent(): String? = runCatching { exportCsv(ledgerId, _uiState.value.year) }.getOrNull()
 
     fun onBackupSaved(saved: Boolean, failedToBuild: Boolean = false) = finishExport(TransferMessage.BackupSaved, saved, failedToBuild)
 
@@ -81,7 +82,7 @@ class TransferViewModel(
         val json = _uiState.value.pendingBackup ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, pendingBackup = null) }
-            importBackup(json)
+            importBackup(ledgerId, json)
                 .onSuccess { counts -> finish(TransferMessage.BackupRestored(counts.categories, counts.movements)) }
                 .onFailure { finish(TransferMessage.InvalidBackup) }
         }
@@ -91,7 +92,7 @@ class TransferViewModel(
         text ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true) }
-            runCatching { importCsv.preview(text) }
+            runCatching { importCsv.preview(ledgerId, text) }
                 .onSuccess { preview ->
                     if (preview.parsed.rows.isEmpty()) finish(TransferMessage.NothingToImport)
                     else _uiState.update { it.copy(isBusy = false, csvPreview = preview) }
@@ -104,7 +105,7 @@ class TransferViewModel(
         val preview = _uiState.value.csvPreview ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true, csvPreview = null) }
-            importCsv(preview.newRows)
+            importCsv(ledgerId, preview.newRows)
                 .onSuccess { count -> finish(TransferMessage.CsvImported(count, preview.duplicates, preview.parsed.ignored)) }
                 .onFailure { finish(TransferMessage.Failed) }
         }

@@ -1,5 +1,6 @@
 package com.micontabilidad.app
 
+import com.micontabilidad.domain.usecase.ObserveLedgersUseCase
 import com.micontabilidad.app.presentation.categories.CategoriesError
 import com.micontabilidad.app.presentation.categories.CategoriesViewModel
 import com.micontabilidad.app.presentation.editor.EditorError
@@ -68,7 +69,7 @@ class FeatureViewModelsTest {
     private val movements = FakeMovementRepository()
     private val categories = FakeCategoryRepository()
     private val budgets = FakeBudgetRepository()
-    private val settings = FakeSettingsRepository()
+    private val ledgers = FakeLedgerRepository()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -90,6 +91,7 @@ class FeatureViewModelsTest {
         cents: Long = 1000,
         categoryId: Long = 1,
     ) = Movement(
+        ledgerId = 1,
         title = title,
         type = type,
         nature = MovementNature.FIXED,
@@ -100,13 +102,16 @@ class FeatureViewModelsTest {
     )
 
     private fun month() = MonthViewModel(
+        1,
         ObserveMonthSummaryUseCase(movements, categories, budgets),
         ObserveCategoriesUseCase(categories),
         ObserveRemindersUseCase(movements, categories, budgets, dateProvider),
         dateProvider,
+        ObserveLedgersUseCase(FakeLedgerRepository()),
     )
 
     private fun editor(id: Long? = null) = MovementEditorViewModel(
+        ledgerId = 1,
         movementId = id,
         initialDate = null,
         dateProvider = dateProvider,
@@ -160,7 +165,7 @@ class FeatureViewModelsTest {
     @Test
     fun monthShowsRemindersAndBudgetProgress() = runTest(dispatcher) {
         movements.save(movement("Luz", LocalDate(2027, 1, 17), cents = 3000, categoryId = 1)) // vence en 2 días
-        budgets.set(1, Money(2500))
+        budgets.set(1, 1, Money(2500))
         val live = keepAlive(month().uiState)
         advanceUntilIdle()
 
@@ -264,6 +269,7 @@ class FeatureViewModelsTest {
     // ---------- Categorías ----------
 
     private fun categoriesViewModel() = CategoriesViewModel(
+        1,
         ObserveCategoriesUseCase(categories),
         ObserveBudgetsUseCase(budgets),
         AddCategoryUseCase(categories),
@@ -275,7 +281,7 @@ class FeatureViewModelsTest {
 
     @Test
     fun categoriesListTheirBudgets() = runTest(dispatcher) {
-        budgets.set(2, Money(5000))
+        budgets.set(1, 2, Money(5000))
         val live = keepAlive(categoriesViewModel().uiState)
         advanceUntilIdle()
         assertEquals(Money(5000), live.value.items.first { it.category.id == 2L }.budget)
@@ -334,10 +340,11 @@ class FeatureViewModelsTest {
     // ---------- Estadísticas ----------
 
     private fun stats() = StatsViewModel(
+        1,
         dateProvider,
         ObserveYearSummaryUseCase(movements, categories),
-        ObserveForecastUseCase(movements, settings, dateProvider),
-        SetStartingBalanceUseCase(settings),
+        ObserveForecastUseCase(movements, ledgers, dateProvider),
+        SetStartingBalanceUseCase(ledgers),
     )
 
     @Test
@@ -378,6 +385,7 @@ class FeatureViewModelsTest {
         val backup = FakeBackupRepository(movements, categories, budgets)
         val summary = ObserveYearSummaryUseCase(movements, categories)
         return TransferViewModel(
+            1,
             dateProvider,
             ExportBackupUseCase(backup),
             ImportBackupUseCase(backup),

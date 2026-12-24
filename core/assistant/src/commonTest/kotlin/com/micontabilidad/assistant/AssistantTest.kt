@@ -1,5 +1,6 @@
 package com.micontabilidad.assistant
 
+import com.micontabilidad.domain.model.AppLanguage
 import com.micontabilidad.assistant.conversation.AskAssistantUseCase
 import com.micontabilidad.assistant.llm.UnavailableLanguageModel
 import com.micontabilidad.assistant.model.AssistantError
@@ -73,17 +74,17 @@ class AssistantTest {
     )
     private val tools = ToolRegistry(
         listOf(
-            MonthSummaryTool(monthSummary),
-            YearSummaryTool(ObserveYearSummaryUseCase(movements, categories)),
-            SearchMovementsTool(monthSummary),
-            ForecastTool(ObserveForecastUseCase(movements, InMemorySettingsRepository(), dateProvider)),
+            MonthSummaryTool(1, monthSummary),
+            YearSummaryTool(1, ObserveYearSummaryUseCase(movements, categories)),
+            SearchMovementsTool(1, monthSummary),
+            ForecastTool(1, ObserveForecastUseCase(movements, InMemoryLedgerRepository(), dateProvider)),
             CategoriesTool(observeCategories),
-            ProposeNewMovementTool(observeCategories, dateProvider),
-            ProposeMovementEditTool(GetMovementUseCase(movements), observeCategories, dateProvider),
+            ProposeNewMovementTool(1, observeCategories, dateProvider),
+            ProposeMovementEditTool(1, GetMovementUseCase(movements), observeCategories, dateProvider),
         ),
     )
 
-    private fun ask(model: ScriptedLanguageModel) = AskAssistantUseCase(model, tools, dateProvider)
+    private fun ask(model: ScriptedLanguageModel) = AskAssistantUseCase(model, { tools }, dateProvider)
 
     private fun ChatMessage.ToolResult.field(name: String) = content.jsonObject[name]?.jsonPrimitive?.content
 
@@ -94,7 +95,7 @@ class AssistantTest {
             ModelReply.Text("Este mes has gastado 50 €."),
         )
 
-        val turn = ask(model)(emptyList(), "¿Cuánto he gastado?").getOrThrow()
+        val turn = ask(model)(1, emptyList(), "¿Cuánto he gastado?").getOrThrow()
 
         assertEquals("Este mes has gastado 50 €.", turn.reply)
         val result = turn.newMessages.filterIsInstance<ChatMessage.ToolResult>().single()
@@ -110,7 +111,7 @@ class AssistantTest {
     fun searchReturnsMovementIdsForLaterEdits() = runTest {
         val model = ScriptedLanguageModel(toolCall("buscar_movimientos", args("mes" to "2027-03", "texto" to "netflix")), ModelReply.Text("ok"))
 
-        val result = ask(model)(emptyList(), "netflix").getOrThrow().newMessages
+        val result = ask(model)(1, emptyList(), "netflix").getOrThrow().newMessages
             .filterIsInstance<ChatMessage.ToolResult>().single()
 
         val found = result.content.jsonObject["movimientos"]!!.jsonArray.single().jsonObject
@@ -126,7 +127,7 @@ class AssistantTest {
             ModelReply.Text("Lo siento"),
         )
 
-        val results = ask(model)(emptyList(), "hola").getOrThrow().newMessages.filterIsInstance<ChatMessage.ToolResult>()
+        val results = ask(model)(1, emptyList(), "hola").getOrThrow().newMessages.filterIsInstance<ChatMessage.ToolResult>()
 
         assertTrue(results[0].field("error")!!.contains("AAAA-MM"))
         assertTrue(results[1].field("error")!!.contains("no existe"))
@@ -142,7 +143,7 @@ class AssistantTest {
             ModelReply.Text("Revisa la propuesta."),
         )
 
-        val turn = ask(model)(emptyList(), "Ayer gasté 34,50 en Mercadona").getOrThrow()
+        val turn = ask(model)(1, emptyList(), "Ayer gasté 34,50 en Mercadona").getOrThrow()
 
         val proposal = assertIs<AssistantProposal.NewMovement>(turn.proposals.single())
         assertEquals("Mercadona", proposal.input.title)
@@ -160,7 +161,7 @@ class AssistantTest {
             ModelReply.Text("ok"),
         )
 
-        val turn = ask(model)(emptyList(), "x").getOrThrow()
+        val turn = ask(model)(1, emptyList(), "x").getOrThrow()
 
         assertTrue(turn.proposals.isEmpty())
         assertTrue(turn.newMessages.filterIsInstance<ChatMessage.ToolResult>().single().field("error")!!.contains("categorias"))
@@ -171,28 +172,28 @@ class AssistantTest {
         val call = toolCall("proponer_alta", args("titulo" to "Café", "tipo" to "gasto", "importe" to "2", "categoria_id" to 3))
         val model = ScriptedLanguageModel(call, call, call, call, ModelReply.Text("ok"))
 
-        val turn = ask(model)(emptyList(), "cafés").getOrThrow()
+        val turn = ask(model)(1, emptyList(), "cafés").getOrThrow()
 
         assertEquals(AskAssistantUseCase.MAX_PROPOSALS_PER_TURN, turn.proposals.size)
     }
 
     @Test
     fun endlessToolLoopsStop() = runTest {
-        val result = ask(ScriptedLanguageModel())(emptyList(), "hola")
+        val result = ask(ScriptedLanguageModel())(1, emptyList(), "hola")
 
         assertEquals(AssistantError.TOO_MANY_STEPS, (result.exceptionOrNull() as AssistantException).error)
     }
 
     @Test
     fun unavailableModelFailsWithoutTouchingData() = runTest {
-        val result = AskAssistantUseCase(UnavailableLanguageModel(), tools, dateProvider)(emptyList(), "hola")
+        val result = AskAssistantUseCase(UnavailableLanguageModel(), { tools }, dateProvider)(1, emptyList(), "hola")
 
         assertEquals(AssistantError.MODEL_UNAVAILABLE, (result.exceptionOrNull() as AssistantException).error)
     }
 
     @Test
     fun editOfRecurringAmountDefaultsToTodaySoPastMonthsKeepTheirAmount() = runTest {
-        val tool = ProposeMovementEditTool(GetMovementUseCase(movements), observeCategories, dateProvider)
+        val tool = ProposeMovementEditTool(1, GetMovementUseCase(movements), observeCategories, dateProvider)
 
         val outcome = tool.execute(args("movimiento_id" to 1, "importe" to "15.99"))
 
@@ -203,7 +204,7 @@ class AssistantTest {
 
     @Test
     fun editOfOneOffAmountCorrectsItsOnlyOccurrence() = runTest {
-        val tool = ProposeMovementEditTool(GetMovementUseCase(movements), observeCategories, dateProvider)
+        val tool = ProposeMovementEditTool(1, GetMovementUseCase(movements), observeCategories, dateProvider)
 
         val outcome = tool.execute(args("movimiento_id" to 3, "importe" to "45"))
 
@@ -247,6 +248,7 @@ class AssistantTest {
     fun appliedNewMovementCanBeUndone() = runTest {
         val proposal = AssistantProposal.NewMovement(
             com.micontabilidad.domain.usecase.MovementInput(
+                ledgerId = 1,
                 title = "Mercadona",
                 type = MovementType.EXPENSE,
                 nature = MovementNature.VARIABLE,
@@ -266,7 +268,7 @@ class AssistantTest {
 
     @Test
     fun stopOnNonRecurringIsRejectedWhenProposing() = runTest {
-        val tool = ProposeMovementEditTool(GetMovementUseCase(movements), observeCategories, dateProvider)
+        val tool = ProposeMovementEditTool(1, GetMovementUseCase(movements), observeCategories, dateProvider)
 
         val error = runCatching { tool.execute(args("movimiento_id" to 3, "dejar_de_repetir_desde" to "2027-04-01")) }
 
@@ -277,5 +279,30 @@ class AssistantTest {
         assertIs<com.micontabilidad.assistant.tool.ToolArgumentException>(
             runCatching { tool.execute(JsonObject(emptyMap())) }.exceptionOrNull(),
         )
+    }
+
+    @Test
+    fun movementsFromAnotherLedgerCannotBeEdited() = runTest {
+        val other = movement(id = 9, ledgerId = 2, title = "De otra contabilidad")
+        movements.save(other)
+        val model = ScriptedLanguageModel(
+            toolCall("proponer_edicion", args("movimiento_id" to 9, "titulo" to "x")),
+            ModelReply.Text("No lo encuentro"),
+        )
+
+        val turn = ask(model)(1, emptyList(), "cambia el movimiento 9").getOrThrow()
+
+        assertTrue(turn.proposals.isEmpty())
+        assertTrue(turn.newMessages.filterIsInstance<ChatMessage.ToolResult>().single().field("error") != null)
+    }
+
+    @Test
+    fun theAssistantAnswersInTheAppLanguage() = runTest {
+        val model = ScriptedLanguageModel(ModelReply.Text("ok"), ModelReply.Text("ok"))
+        ask(model)(1, emptyList(), "hola").getOrThrow()
+        ask(model)(1, emptyList(), "hi", AppLanguage.ENGLISH).getOrThrow()
+
+        assertTrue("Respondes en español" in model.requests[0].systemPrompt)
+        assertTrue("Respondes en inglés" in model.requests[1].systemPrompt)
     }
 }

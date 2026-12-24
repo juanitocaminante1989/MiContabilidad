@@ -1,6 +1,7 @@
 # MiContabilidad
 
 App de contabilidad personal en Kotlin Multiplatform + Compose Multiplatform (Android, escritorio JVM e iOS).
+La pantalla principal lista las contabilidades del usuario (menú lateral con Ajustes); cada una se abre en su vista mensual.
 Registra ingresos/gastos (fijos o variables, puntuales o mensuales), permite cambiar el importe desde una fecha
 y muestra el desglose mensual por categoría. Más detalle en `README.md`.
 
@@ -26,6 +27,8 @@ ni `composeApp` desde `core:data`. `core:assistant` depende solo de `core:domain
 - `Movement` es el agregado: la lógica de en qué meses ocurre (`occurrenceDateIn`) y qué importe tiene
   (`amountAt`) vive ahí, no en ViewModels ni repositorios.
 - Recurrencias: `Recurrence.Repeating` (`Monthly`, `EveryMonths(n≥2)`, `Weekly(n)`); usa `Recurrence.everyMonths(n)` para elegir la clase. Un movimiento puede aparecer **varias veces en un mes** (semanal): usa `occurrenceDatesIn(month)` (la antigua `occurrenceDateIn` devuelve solo la primera) y no uses `movementId` como clave única en listas (usa `"$movementId-$date"`).
+- Contabilidades (`Ledger`): movimientos, presupuestos y saldo de partida son de cada una; **las categorías y los ajustes son comunes**. El `ledgerId` se pasa explícitamente (ruta → ViewModel, primer parámetro de Koin → caso de uso → repositorio), sin estado global de "contabilidad actual" y sin valor por defecto en el dominio. El asistente crea sus herramientas por contabilidad (`ToolRegistryFactory`): el modelo nunca la elige.
+- Idioma (español/inglés) y tema: `App()` los lee de `ObserveAppSettingsUseCase`. Todo texto nuevo va en `values/strings.xml` **y** `values-en/strings.xml`; fuera de Compose (avisos) usa `ReminderFormat` con el `AppLanguage`, y los meses con `DateFormat.month(month, LocalAppLanguage.current)`.
 - Las gráficas usan un único color a propósito (la longitud codifica la cantidad); el color de categoría solo se usa como punto en las listas.
 - Un caso de uso = una responsabilidad. Los casos de uso sencillos van en `SimpleUseCases.kt`; los que tienen lógica propia, en su archivo.
 - Cada pantalla tiene un ViewModel que expone un único `StateFlow<UiState>`. Los composables son stateless:
@@ -34,8 +37,8 @@ ni `composeApp` desde `core:data`. `core:assistant` depende solo de `core:domain
 - Archivos (exportar/importar) y notificaciones son específicos de plataforma: `FileTransfer` (`expect fun rememberFileTransfer()` en `composeApp/.../platform`, actuals en `androidMain`, `jvmMain` e `iosMain`; el de iOS es un stub pendiente de un Mac) y el aviso diario de Android (`androidApp/.../ReminderWorker.kt`, WorkManager). El texto de las notificaciones sale de `ReminderFormat` (común y testeable).
 - Código común en `commonMain`; solo lo específico de plataforma en `androidMain`/`iosMain`/`jvmMain`.
 - Versiones y dependencias solo en `gradle/libs.versions.toml`.
-- Esquema SQLDelight (versión 2): tablas en `core/data/src/commonMain/sqldelight/.../db/` (`MovementEntity`, `AmountChangeEntity`, `CategoryEntity`, `BudgetEntity`, `SettingEntity`; fechas en ISO-8601 como `TEXT`). **Todo cambio de esquema necesita una migración** `migrations/N.sqm` (de la versión N a N+1) y una instantánea nueva (`./gradlew :core:data:generateCommonMainAccountingDatabaseSchema`, genera `databases/N+1.db`); `verifyMigrations` está activo, así que `./gradlew :core:data:verifySqlDelightMigration` falla si migración y `.sq` no coinciden. Las columnas nuevas van al final de la tabla y con `DEFAULT`. Añade un test de migración en `SqlFeaturesTest`. La conversión fila→dominio está en `core/data/.../mapper/MovementRow.kt`.
-- DI (Koin) en `composeApp/.../di/AppModule.kt`: `domainModule` (casos de uso con `factoryOf`), `presentationModule` (`viewModelOf`; `MovementEditorViewModel` se construye a mano con parámetros) y `dataModule` en `core:data`.
+- Esquema SQLDelight (versión 3): tablas en `core/data/src/commonMain/sqldelight/.../db/` (`LedgerEntity`, `MovementEntity`, `AmountChangeEntity`, `CategoryEntity`, `BudgetEntity`, `SettingEntity`; fechas en ISO-8601 como `TEXT`). **Todo cambio de esquema necesita una migración** `migrations/N.sqm` (de la versión N a N+1) y una instantánea nueva (`./gradlew :core:data:generateCommonMainAccountingDatabaseSchema`, genera `databases/N+1.db`); `verifyMigrations` está activo, así que `./gradlew :core:data:verifySqlDelightMigration` falla si migración y `.sq` no coinciden. Las columnas nuevas van al final de la tabla y con `DEFAULT`. Añade un test de migración en `SqlFeaturesTest`. La conversión fila→dominio está en `core/data/.../mapper/MovementRow.kt`.
+- DI (Koin) en `composeApp/.../di/AppModule.kt`: `domainModule` (casos de uso con `factoryOf`), `presentationModule` (los ViewModels de una contabilidad se construyen a mano porque reciben `ledgerId` como primer parámetro; `viewModelOf` para el listado y los ajustes) y `dataModule` en `core:data`.
 
 ## Asistente (`core:assistant`)
 
@@ -60,7 +63,9 @@ Categorías editables con color y presupuesto mensual, recurrencias (semanal, ca
 - Presupuesto: solo cuentan los gastos de la categoría; "cerca del límite" desde el 80 %, "superado" si el gasto es mayor que el límite.
 - Previsión: del mes actual solo cuentan las apariciones posteriores a hoy.
 - Importar CSV: importe negativo = gasto, positivo = ingreso; no se duplican movimientos puntuales idénticos (fecha, título, tipo e importe).
-- Restaurar una copia sustituye todos los datos y es atómico; si el archivo es inválido no cambia nada.
+- La copia de seguridad es de una contabilidad. Restaurarla sustituye sus movimientos, presupuestos y saldo (no los de las demás), empareja las categorías por nombre y es atómico; si el archivo es inválido no cambia nada.
+- Nombre de contabilidad obligatorio y único (sin distinguir mayúsculas). Eliminarla borra sus movimientos, presupuestos y saldo, previa confirmación.
+- Una instalación nueva no tiene contabilidades; al actualizar, los datos previos pasan a "Mi contabilidad".
 
 ## Comandos
 

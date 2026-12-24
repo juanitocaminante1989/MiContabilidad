@@ -100,7 +100,7 @@
     <string name="budget_limit_value">Límite: %1$s al mes</string>
     <string name="budget_hint">Déjalo vacío para quitar el presupuesto</string>
     <string name="delete_category">Eliminar categoría</string>
-    <string name="delete_category_help">Sus movimientos pasarán a otra categoría. Elige cuál:</string>
+    <string name="delete_category_help">Las categorías son comunes a todas las contabilidades: se eliminará en todas, con sus presupuestos, y sus movimientos pasarán a otra categoría. Elige cuál:</string>
     <string name="move_to">Mover los movimientos a</string>
     <string name="edit">Editar</string>
     <string name="error_category_empty">Escribe un nombre.</string>
@@ -127,7 +127,7 @@
     <!-- Copia de seguridad y exportación -->
     <string name="transfer_title">Copia de seguridad y exportación</string>
     <string name="backup_section">Copia de seguridad</string>
-    <string name="backup_help">Guarda todos tus datos en un archivo JSON y restáuralos cuando quieras, por ejemplo en otro dispositivo.</string>
+    <string name="backup_help">Guarda los datos de esta contabilidad en un archivo JSON y restáuralos cuando quieras, por ejemplo en otro dispositivo.</string>
     <string name="export_backup">Guardar copia</string>
     <string name="restore_backup">Restaurar copia</string>
     <string name="csv_section">Hoja de cálculo (CSV)</string>
@@ -137,7 +137,7 @@
     <string name="import_help">Lee un CSV del banco (fecha, concepto, importe) y lo añade como movimientos puntuales, sin duplicar los ya importados.</string>
     <string name="import_csv">Importar CSV</string>
     <string name="restore_confirm_title">¿Restaurar la copia?</string>
-    <string name="restore_confirm_text">Se sustituirán todos los datos actuales por los de la copia. Esta acción no se puede deshacer.</string>
+    <string name="restore_confirm_text">Se sustituirán los datos de esta contabilidad por los de la copia. Esta acción no se puede deshacer.</string>
     <string name="restore">Restaurar</string>
     <string name="import_confirm_title">Importar extracto</string>
     <string name="import_confirm_text">Se añadirán %1$s movimientos nuevos (%2$s ya existían y %3$s filas se ignorarán). Se guardarán en la categoría Otros.</string>
@@ -196,4 +196,28 @@
     <string name="assistant_error_storage">No hay espacio suficiente para descargar el modelo.</string>
     <string name="assistant_error_download">La descarga ha fallado. Vuelve a intentarlo; continuará donde se quedó.</string>
     <string name="assistant_error_unexpected">Ha ocurrido un error inesperado.</string>
+
+    <!-- Contabilidades -->
+    <string name="ledgers_title">Mis contabilidades</string>
+    <string name="open_menu">Abrir menú</string>
+    <string name="add_ledger">Nueva contabilidad</string>
+    <string name="rename_ledger">Cambiar nombre</string>
+    <string name="ledger_name">Nombre</string>
+    <string name="empty_ledgers">Todavía no tienes ninguna contabilidad. Pulsa + para crear una.</string>
+    <string name="delete_ledger_title">¿Eliminar «%1$s»?</string>
+    <string name="delete_ledger_text">Se borrarán sus movimientos, presupuestos y saldo. Esta acción no se puede deshacer.</string>
+    <string name="error_ledger_duplicate">Ya existe una contabilidad con ese nombre.</string>
+    <string name="error_ledger_not_found">La contabilidad ya no existe.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_notifications">Notificaciones</string>
+    <string name="settings_daily_reminder">Aviso diario de pagos próximos y presupuestos</string>
+    <string name="settings_notifications_unsupported">Las notificaciones solo están disponibles en Android.</string>
+    <string name="settings_notifications_denied">El sistema no permite las notificaciones. Actívalas en los ajustes del teléfono.</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_theme">Modo oscuro</string>
+    <string name="theme_system">Como el sistema</string>
+    <string name="theme_light">Desactivado</string>
+    <string name="theme_dark">Activado</string>
 </resources>

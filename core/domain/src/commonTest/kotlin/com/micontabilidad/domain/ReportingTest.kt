@@ -13,7 +13,6 @@ import com.micontabilidad.domain.model.Recurrence
 import com.micontabilidad.domain.time.DateProvider
 import com.micontabilidad.domain.usecase.ObserveForecastUseCase
 import com.micontabilidad.domain.usecase.ObserveRemindersUseCase
-import com.micontabilidad.domain.usecase.ObserveStartingBalanceUseCase
 import com.micontabilidad.domain.usecase.ObserveYearSummaryUseCase
 import com.micontabilidad.domain.usecase.SetStartingBalanceUseCase
 import com.micontabilidad.domain.usecase.StopRecurrenceUseCase
@@ -32,7 +31,7 @@ class ReportingTest {
     private val categories = InMemoryCategoryRepository()
     private val budgets = InMemoryBudgetRepository()
     private val movements = InMemoryMovementRepository()
-    private val settings = InMemorySettingsRepository()
+    private val ledgers = InMemoryLedgerRepository()
     private val today = LocalDate(2027, 3, 15)
     private val dateProvider = DateProvider { today }
 
@@ -89,7 +88,7 @@ class ReportingTest {
             movement(id = 0, title = "Sueldo", type = MovementType.INCOME, start = LocalDate(2027, 3, 1), amount = euros(2000), categoryId = 2),
         )
 
-        val year = ObserveYearSummaryUseCase(movements, categories)(2027).first()
+        val year = ObserveYearSummaryUseCase(movements, categories)(1, 2027).first()
 
         assertEquals(12, year.months.size)
         assertEquals(euros(120), year.totalExpense)
@@ -108,13 +107,13 @@ class ReportingTest {
 
     @Test
     fun forecastStartsFromTheBalanceAndSkipsWhatAlreadyHappened() = runTest {
-        SetStartingBalanceUseCase(settings)(euros(100))
+        SetStartingBalanceUseCase(ledgers)(1, euros(100))
         movements.save(movement(id = 0, title = "Gym", start = LocalDate(2027, 1, 10), amount = euros(10)))
         movements.save(
             movement(id = 0, title = "Venta", type = MovementType.INCOME, start = LocalDate(2027, 3, 20), recurrence = Recurrence.None, amount = euros(50)),
         )
 
-        val forecast = ObserveForecastUseCase(movements, settings, dateProvider)(months = 3).first()
+        val forecast = ObserveForecastUseCase(movements, ledgers, dateProvider)(1, months = 3).first()
 
         assertEquals(euros(100), forecast.startingBalance)
         // Marzo: el gimnasio del día 10 ya pasó; solo cuenta la venta del 20.
@@ -126,9 +125,9 @@ class ReportingTest {
 
     @Test
     fun startingBalanceDefaultsToZero() = runTest {
-        assertEquals(Money.ZERO, ObserveStartingBalanceUseCase(settings)().first())
-        SetStartingBalanceUseCase(settings)(Money(-2500))
-        assertEquals(Money(-2500), ObserveStartingBalanceUseCase(settings)().first())
+        assertEquals(Money.ZERO, ledgers.observeStartingBalance(1).first())
+        SetStartingBalanceUseCase(ledgers)(1, Money(-2500))
+        assertEquals(Money(-2500), ledgers.observeStartingBalance(1).first())
     }
 
     // ---------- Parar recurrencia ----------
@@ -169,9 +168,9 @@ class ReportingTest {
         movements.save(
             movement(id = 0, title = "Compra", start = LocalDate(2027, 3, 1), recurrence = Recurrence.None, amount = euros(12), categoryId = 1),
         )
-        budgets.set(1, euros(20))
+        budgets.set(1, 1, euros(20))
 
-        val reminders = ObserveRemindersUseCase(movements, categories, budgets, dateProvider)().first()
+        val reminders = ObserveRemindersUseCase(movements, categories, budgets, dateProvider)(1).first()
 
         assertEquals(listOf("Luz"), reminders.upcomingPayments.map { it.title })
         assertEquals(LocalDate(2027, 3, 17), reminders.upcomingPayments.single().date)
@@ -184,7 +183,7 @@ class ReportingTest {
     fun remindersLookIntoNextMonthAtTheEndOfTheMonth() = runTest {
         movements.save(movement(id = 0, title = "Alquiler", start = LocalDate(2027, 1, 1), amount = euros(500)))
         val endOfMonth = DateProvider { LocalDate(2027, 3, 30) }
-        val reminders = ObserveRemindersUseCase(movements, categories, budgets, endOfMonth)().first()
+        val reminders = ObserveRemindersUseCase(movements, categories, budgets, endOfMonth)(1).first()
         assertEquals(listOf(LocalDate(2027, 4, 1)), reminders.upcomingPayments.map { it.date })
         assertTrue(reminders.budgetAlerts.isEmpty())
         assertEquals(Category(1, "Streaming"), categories.items.value.first())

@@ -1,5 +1,6 @@
 package com.micontabilidad.app.ui.categories
 
+import org.koin.core.parameter.parametersOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,7 +69,11 @@ private val Palette = listOf(
 )
 
 @Composable
-fun CategoriesRoute(onBack: () -> Unit, viewModel: CategoriesViewModel = koinViewModel()) {
+fun CategoriesRoute(
+    ledgerId: Long,
+    onBack: () -> Unit,
+    viewModel: CategoriesViewModel = koinViewModel(parameters = { parametersOf(ledgerId) }),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     CategoriesScreen(
         state = state,

@@ -1,5 +1,7 @@
 package com.micontabilidad.app.presentation.assistant
 
+import kotlinx.coroutines.flow.first
+import com.micontabilidad.domain.usecase.ObserveAppSettingsUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.micontabilidad.assistant.conversation.AskAssistantUseCase
@@ -25,11 +27,13 @@ import kotlinx.coroutines.launch
  * usuario las confirma; tras aplicar una, se puede deshacer.
  */
 class AssistantViewModel(
+    private val ledgerId: Long,
     private val modelInstaller: ModelInstaller,
     private val askAssistant: AskAssistantUseCase,
     private val applyProposal: ApplyProposalUseCase,
     private val undoAppliedProposal: UndoAppliedProposalUseCase,
     observeCategories: ObserveCategoriesUseCase,
+    private val observeSettings: ObserveAppSettingsUseCase,
 ) : ViewModel() {
 
     private val state = MutableStateFlow(AssistantUiState())
@@ -57,7 +61,7 @@ class AssistantViewModel(
             it.copy(conversation = it.conversation + ConversationItem.User(text.trim()), isThinking = true, error = null)
         }
         viewModelScope.launch {
-            askAssistant(history, text)
+            askAssistant(ledgerId, history, text, observeSettings().first().language)
                 .onSuccess { turn ->
                     history = history + turn.newMessages
                     state.update { current ->

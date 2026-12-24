@@ -1,5 +1,6 @@
 package com.micontabilidad.app.ui.theme
 
+import com.micontabilidad.domain.model.AppLanguage
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -31,6 +32,9 @@ private val DarkAccounting = AccountingColors(
     chartBar = Color(0xFF338CED),
     chartTrack = Color(0xFF383838),
 )
+
+/** Idioma elegido en la app, para los formatos que no salen de los recursos. */
+val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.SPANISH }
 
 private val LocalAccountingColors = staticCompositionLocalOf { LightAccounting }
 

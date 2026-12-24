@@ -18,6 +18,8 @@ import kotlin.math.min
  */
 data class Movement(
     val id: Long = NO_ID,
+    /** Contabilidad a la que pertenece. */
+    val ledgerId: Long,
     val title: String,
     val type: MovementType,
     val nature: MovementNature,

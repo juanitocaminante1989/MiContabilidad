@@ -33,6 +33,7 @@ class UseCasesTest {
         recurrence: Recurrence = Recurrence.Monthly(),
         categoryId: Long = 1,
     ) = MovementInput(
+        ledgerId = 1,
         title = title,
         type = type,
         nature = MovementNature.FIXED,
@@ -48,14 +49,14 @@ class UseCasesTest {
         save(input("Netflix", MovementType.EXPENSE, 13, LocalDate(2027, 1, 5)))
         save(input("Compra", MovementType.EXPENSE, 87, LocalDate(2027, 6, 2), Recurrence.None, categoryId = 3))
 
-        val june = summary(YearMonth(2027, 6)).first()
+        val june = summary(1, YearMonth(2027, 6)).first()
         assertEquals(3, june.occurrences.size)
         assertEquals(euros(2000), june.totalIncome)
         assertEquals(euros(100), june.totalExpense)
         assertEquals(euros(1900), june.balance)
         assertEquals("Supermercados", june.expensesByCategory.first().category?.name)
 
-        val may = summary(YearMonth(2027, 5)).first()
+        val may = summary(1, YearMonth(2027, 5)).first()
         assertEquals(euros(13), may.totalExpense)
     }
 
@@ -64,8 +65,8 @@ class UseCasesTest {
         val id = save(input("Netflix", MovementType.EXPENSE, 13, LocalDate(2027, 1, 5))).getOrThrow()
         changeAmount(id, LocalDate(2027, 3, 1), euros(15)).getOrThrow()
 
-        assertEquals(euros(13), summary(YearMonth(2027, 2)).first().totalExpense)
-        assertEquals(euros(15), summary(YearMonth(2027, 3)).first().totalExpense)
+        assertEquals(euros(13), summary(1, YearMonth(2027, 2)).first().totalExpense)
+        assertEquals(euros(15), summary(1, YearMonth(2027, 3)).first().totalExpense)
     }
 
     @Test
@@ -74,10 +75,10 @@ class UseCasesTest {
         changeAmount(id, LocalDate(2027, 6, 1), euros(18)).getOrThrow()
         save(input("Netflix Premium", MovementType.EXPENSE, 14, LocalDate(2027, 1, 5)).copy(id = id)).getOrThrow()
 
-        val jan = summary(YearMonth(2027, 1)).first().occurrences.single()
+        val jan = summary(1, YearMonth(2027, 1)).first().occurrences.single()
         assertEquals("Netflix Premium", jan.title)
         assertEquals(euros(14), jan.amount)
-        assertEquals(euros(18), summary(YearMonth(2027, 7)).first().totalExpense)
+        assertEquals(euros(18), summary(1, YearMonth(2027, 7)).first().totalExpense)
     }
 
     @Test

@@ -12,9 +12,9 @@ class ObserveYearSummaryUseCase(
     private val movementRepository: MovementRepository,
     private val categoryRepository: CategoryRepository,
 ) {
-    operator fun invoke(year: Int): Flow<YearSummary> =
+    operator fun invoke(ledgerId: Long, year: Int): Flow<YearSummary> =
         combine(
-            movementRepository.observeMovementsBetween(YearMonth(year - 1, DECEMBER), YearMonth(year, DECEMBER)),
+            movementRepository.observeMovementsBetween(ledgerId, YearMonth(year - 1, DECEMBER), YearMonth(year, DECEMBER)),
             categoryRepository.observeCategories(),
         ) { movements, categories ->
             val previousDecember = buildMonthSummary(YearMonth(year - 1, DECEMBER), movements, categories)

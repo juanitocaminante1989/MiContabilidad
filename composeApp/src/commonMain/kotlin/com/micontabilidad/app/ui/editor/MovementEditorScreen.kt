@@ -98,12 +98,13 @@ import org.koin.core.parameter.parametersOf
 
 @Composable
 fun MovementEditorRoute(
+    ledgerId: Long,
     movementId: Long?,
     initialDate: LocalDate?,
     onClose: () -> Unit,
     viewModel: MovementEditorViewModel = koinViewModel(
         key = "editor-$movementId-$initialDate",
-        parameters = { parametersOf(movementId, initialDate) },
+        parameters = { parametersOf(ledgerId, movementId, initialDate) },
     ),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()

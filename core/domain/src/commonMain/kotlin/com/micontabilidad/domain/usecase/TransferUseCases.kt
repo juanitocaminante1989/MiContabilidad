@@ -17,16 +17,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.yearMonth
 
-/** Genera el JSON de la copia de seguridad con todos los datos. */
+/** Genera el JSON de la copia de seguridad de una contabilidad. */
 class ExportBackupUseCase(private val repository: BackupRepository) {
-    suspend operator fun invoke(): String = BackupCodec.encode(repository.snapshot())
+    suspend operator fun invoke(ledgerId: Long): String = BackupCodec.encode(repository.snapshot(ledgerId))
 }
 
-/** Sustituye todos los datos por los de una copia de seguridad. Si el archivo es inválido no cambia nada. */
+/** Sustituye los datos de una contabilidad por los de una copia de seguridad. Si el archivo es inválido no cambia nada. */
 class ImportBackupUseCase(private val repository: BackupRepository) {
-    suspend operator fun invoke(json: String): Result<BackupCounts> = runCatching {
+    suspend operator fun invoke(ledgerId: Long, json: String): Result<BackupCounts> = runCatching {
         val data = BackupCodec.decode(json)
-        repository.restore(data)
+        repository.restore(ledgerId, data)
         BackupCounts(data.categories.size, data.movements.size)
     }
 }
@@ -36,8 +36,8 @@ data class BackupCounts(val categories: Int, val movements: Int)
 /** Exporta a CSV (separador `;`, importes con coma, listo para Excel) todas las apariciones de un año. */
 class ExportCsvUseCase(private val observeYearSummary: ObserveYearSummaryUseCase) {
 
-    suspend operator fun invoke(year: Int): String {
-        val summary = observeYearSummary(year).first()
+    suspend operator fun invoke(ledgerId: Long, year: Int): String {
+        val summary = observeYearSummary(ledgerId, year).first()
         val header = listOf("Fecha", "Título", "Tipo", "Naturaleza", "Categoría", "Recurrente", "Importe")
         val rows = summary.months.flatMap { it.occurrences }.map { o ->
             val sign = if (o.type == MovementType.INCOME) "" else "-"
@@ -67,12 +67,12 @@ class ImportCsvUseCase(
     private val movementRepository: MovementRepository,
     private val categoryRepository: CategoryRepository,
 ) {
-    suspend fun preview(csv: String): CsvImportPreview {
+    suspend fun preview(ledgerId: Long, csv: String): CsvImportPreview {
         val parsed = BankCsvParser.parse(csv)
         val dates = parsed.rows.map { it.date }
         if (dates.isEmpty()) return CsvImportPreview(parsed, emptyList())
         val existing = movementRepository
-            .observeMovementsBetween(dates.min().yearMonth, dates.max().yearMonth).first()
+            .observeMovementsBetween(ledgerId, dates.min().yearMonth, dates.max().yearMonth).first()
             .filter { !it.isRecurring }
             .map { Key(it.startDate.toString(), it.title, it.type, it.amountHistory.first().amount.cents) }
             .toMutableSet()
@@ -84,7 +84,7 @@ class ImportCsvUseCase(
     }
 
     /** Guarda las filas como movimientos variables en la categoría "Otros" (o la primera). Devuelve cuántas. */
-    suspend operator fun invoke(rows: List<ImportedRow>): Result<Int> = runCatching {
+    suspend operator fun invoke(ledgerId: Long, rows: List<ImportedRow>): Result<Int> = runCatching {
         val categories = categoryRepository.observeCategories().first()
         val category = categories.firstOrNull { it.name.equals(DEFAULT_CATEGORY, ignoreCase = true) }
             ?: categories.firstOrNull()
@@ -92,6 +92,7 @@ class ImportCsvUseCase(
         rows.forEach { row ->
             movementRepository.save(
                 Movement(
+                    ledgerId = ledgerId,
                     title = row.title,
                     type = row.type,
                     nature = MovementNature.VARIABLE,

@@ -38,6 +38,7 @@ data class CategoriesUiState(
 /** Alta, edición y borrado de categorías, y su presupuesto mensual. */
 @Suppress("LongParameterList")
 class CategoriesViewModel(
+    private val ledgerId: Long,
     observeCategories: ObserveCategoriesUseCase,
     observeBudgets: ObserveBudgetsUseCase,
     private val addCategory: AddCategoryUseCase,
@@ -49,7 +50,7 @@ class CategoriesViewModel(
 
     private val error = MutableStateFlow<CategoriesError?>(null)
 
-    val uiState: StateFlow<CategoriesUiState> = combine(observeCategories(), observeBudgets(), error) { categories, budgets, error ->
+    val uiState: StateFlow<CategoriesUiState> = combine(observeCategories(), observeBudgets(ledgerId), error) { categories, budgets, error ->
         val limits = budgets.associate { it.categoryId to it.limit }
         CategoriesUiState(categories.map { CategoryItem(it, limits[it.id]) }, error)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), CategoriesUiState())
@@ -62,13 +63,13 @@ class CategoriesViewModel(
 
     /** Fija el límite mensual; un texto vacío quita el presupuesto. */
     fun onBudgetChange(categoryId: Long, text: String) {
-        if (text.isBlank()) return run { runCatching { removeBudget(categoryId) } }
+        if (text.isBlank()) return run { runCatching { removeBudget(ledgerId, categoryId) } }
         val limit = MoneyFormat.parse(text)
         if (limit == null || !limit.isPositive) {
             error.value = CategoriesError.InvalidAmount
             return
         }
-        run { setBudget(categoryId, limit) }
+        run { setBudget(ledgerId, categoryId, limit) }
     }
 
     fun onErrorShown() {

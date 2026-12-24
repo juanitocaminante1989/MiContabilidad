@@ -1,5 +1,6 @@
 package com.micontabilidad.app
 
+import com.micontabilidad.domain.usecase.ObserveAppSettingsUseCase
 import app.cash.turbine.test
 import com.micontabilidad.app.presentation.assistant.AssistantUiError
 import com.micontabilidad.app.presentation.assistant.AssistantViewModel
@@ -66,10 +67,11 @@ class AssistantViewModelTest {
 
     private fun viewModel(model: LocalLanguageModel, installer: ModelInstaller = ReadyInstaller()): AssistantViewModel {
         val observeCategories = ObserveCategoriesUseCase(categories)
-        val tools = ToolRegistry(listOf(CategoriesTool(observeCategories), ProposeNewMovementTool(observeCategories, dateProvider)))
+        val tools = ToolRegistry(listOf(CategoriesTool(observeCategories), ProposeNewMovementTool(1, observeCategories, dateProvider)))
         return AssistantViewModel(
+            ledgerId = 1,
             modelInstaller = installer,
-            askAssistant = AskAssistantUseCase(model, tools, dateProvider),
+            askAssistant = AskAssistantUseCase(model, { tools }, dateProvider),
             applyProposal = ApplyProposalUseCase(
                 SaveMovementUseCase(movements, categories),
                 ChangeAmountFromDateUseCase(movements),
@@ -78,6 +80,7 @@ class AssistantViewModelTest {
             ),
             undoAppliedProposal = UndoAppliedProposalUseCase(movements),
             observeCategories = observeCategories,
+            observeSettings = ObserveAppSettingsUseCase(FakeSettingsRepository()),
         )
     }
 

@@ -36,10 +36,3 @@ DELETE FROM CategoryEntity WHERE id = ?;
 
 lastInsertedId:
 SELECT last_insert_rowid();
-
--- Copia de seguridad.
-insertWithId:
-INSERT INTO CategoryEntity (id, name, color) VALUES (?, ?, ?);
-
-deleteAll:
-DELETE FROM CategoryEntity;

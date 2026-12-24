@@ -20,7 +20,7 @@ import kotlinx.serialization.json.put
 // el modelo cita cifras, nunca las suma ni las recalcula.
 
 /** Totales de un mes, desglose por categoría y estado de los presupuestos. */
-class MonthSummaryTool(private val observeMonthSummary: ObserveMonthSummaryUseCase) : AssistantTool {
+class MonthSummaryTool(private val ledgerId: Long, private val observeMonthSummary: ObserveMonthSummaryUseCase) : AssistantTool {
 
     override val spec = ToolSpec(
         name = "resumen_mes",
@@ -29,7 +29,7 @@ class MonthSummaryTool(private val observeMonthSummary: ObserveMonthSummaryUseCa
     )
 
     override suspend fun execute(arguments: JsonObject): ToolOutcome {
-        val summary = observeMonthSummary(arguments.requireMonth("mes")).first()
+        val summary = observeMonthSummary(ledgerId, arguments.requireMonth("mes")).first()
         return ToolOutcome.Data(
             buildJsonObject {
                 put("mes", summary.month.toString())
@@ -67,7 +67,7 @@ class MonthSummaryTool(private val observeMonthSummary: ObserveMonthSummaryUseCa
 }
 
 /** Totales de un año, mes a mes, con el gasto total y medio por categoría. */
-class YearSummaryTool(private val observeYearSummary: ObserveYearSummaryUseCase) : AssistantTool {
+class YearSummaryTool(private val ledgerId: Long, private val observeYearSummary: ObserveYearSummaryUseCase) : AssistantTool {
 
     override val spec = ToolSpec(
         name = "resumen_anual",
@@ -77,7 +77,7 @@ class YearSummaryTool(private val observeYearSummary: ObserveYearSummaryUseCase)
 
     override suspend fun execute(arguments: JsonObject): ToolOutcome {
         val year = arguments.requireLong("anio").toInt()
-        val summary = observeYearSummary(year).first()
+        val summary = observeYearSummary(ledgerId, year).first()
         return ToolOutcome.Data(
             buildJsonObject {
                 put("anio", year)
@@ -107,7 +107,7 @@ class YearSummaryTool(private val observeYearSummary: ObserveYearSummaryUseCase)
 }
 
 /** Movimientos de un mes que cumplen un filtro. Devuelve el id que necesitan las propuestas de edición. */
-class SearchMovementsTool(private val observeMonthSummary: ObserveMonthSummaryUseCase) : AssistantTool {
+class SearchMovementsTool(private val ledgerId: Long, private val observeMonthSummary: ObserveMonthSummaryUseCase) : AssistantTool {
 
     override val spec = ToolSpec(
         name = "buscar_movimientos",
@@ -126,7 +126,7 @@ class SearchMovementsTool(private val observeMonthSummary: ObserveMonthSummaryUs
             type = arguments.optType("tipo"),
             categoryId = arguments.optLong("categoria_id"),
         )
-        val occurrences = observeMonthSummary(arguments.requireMonth("mes")).first().filtered(filter).occurrences
+        val occurrences = observeMonthSummary(ledgerId, arguments.requireMonth("mes")).first().filtered(filter).occurrences
         return ToolOutcome.Data(
             buildJsonObject {
                 put("total_encontrados", occurrences.size)
@@ -151,7 +151,7 @@ class SearchMovementsTool(private val observeMonthSummary: ObserveMonthSummaryUs
 }
 
 /** Previsión del saldo de los próximos meses a partir del saldo actual indicado por el usuario. */
-class ForecastTool(private val observeForecast: ObserveForecastUseCase) : AssistantTool {
+class ForecastTool(private val ledgerId: Long, private val observeForecast: ObserveForecastUseCase) : AssistantTool {
 
     override val spec = ToolSpec(
         name = "prevision_saldo",
@@ -162,7 +162,7 @@ class ForecastTool(private val observeForecast: ObserveForecastUseCase) : Assist
     override suspend fun execute(arguments: JsonObject): ToolOutcome {
         val months = (arguments.optLong("meses") ?: ObserveForecastUseCase.DEFAULT_MONTHS.toLong())
             .toInt().coerceIn(1, MAX_MONTHS)
-        val forecast = observeForecast(months).first()
+        val forecast = observeForecast(ledgerId, months).first()
         return ToolOutcome.Data(
             buildJsonObject {
                 putAmount("saldo_actual_eur", forecast.startingBalance)

@@ -24,6 +24,11 @@ sealed interface ToolOutcome {
 /** Argumentos inválidos; el mensaje (en español) se devuelve al modelo para que corrija la llamada. */
 class ToolArgumentException(message: String) : IllegalArgumentException(message)
 
+/** Crea las herramientas de una contabilidad: el modelo nunca elige sobre cuál trabaja. */
+fun interface ToolRegistryFactory {
+    fun create(ledgerId: Long): ToolRegistry
+}
+
 /** Conjunto de herramientas disponibles para una conversación. */
 class ToolRegistry(tools: List<AssistantTool>) {
     private val byName = tools.associateBy { it.spec.name }

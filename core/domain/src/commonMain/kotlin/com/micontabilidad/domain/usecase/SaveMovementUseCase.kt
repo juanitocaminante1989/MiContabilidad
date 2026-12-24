@@ -16,6 +16,7 @@ import kotlinx.datetime.LocalDate
 /** Datos editables de un movimiento tal y como los introduce el usuario. */
 data class MovementInput(
     val id: Long? = null,
+    val ledgerId: Long,
     val title: String,
     val type: MovementType,
     val nature: MovementNature,
@@ -41,7 +42,7 @@ class SaveMovementUseCase(
             throw MovementValidationException(MovementError.CATEGORY_NOT_FOUND)
         }
         val movement = input.id?.let { id ->
-            val current = repository.getMovement(id)
+            val current = repository.getMovement(id)?.takeIf { it.ledgerId == input.ledgerId }
                 ?: throw MovementValidationException(MovementError.NOT_FOUND)
             current.applyEdition(input)
         } ?: input.toNewMovement()
@@ -75,6 +76,7 @@ class SaveMovementUseCase(
     }
 
     private fun MovementInput.toNewMovement() = Movement(
+        ledgerId = ledgerId,
         title = title.trim(),
         type = type,
         nature = nature,

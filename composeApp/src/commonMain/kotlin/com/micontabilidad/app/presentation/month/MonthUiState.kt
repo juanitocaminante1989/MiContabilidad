@@ -14,6 +14,9 @@ data class MonthUiState(
     val filter: MovementFilter = MovementFilter(),
     val categories: List<Category> = emptyList(),
     val reminders: Reminders? = null,
+    val ledgerName: String = "",
+    /** La contabilidad ya no existe: hay que volver al listado. */
+    val isLedgerMissing: Boolean = false,
 ) {
     val isLoading: Boolean get() = summary == null
 }
