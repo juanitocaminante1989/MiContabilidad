@@ -13,6 +13,7 @@ import com.micontabilidad.assistant.tool.ProposeMovementEditTool
 import com.micontabilidad.assistant.tool.ProposeNewMovementTool
 import com.micontabilidad.assistant.tool.SearchMovementsTool
 import com.micontabilidad.assistant.tool.ToolRegistry
+import com.micontabilidad.assistant.tool.ToolRegistryFactory
 import com.micontabilidad.assistant.tool.YearSummaryTool
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
@@ -28,17 +29,19 @@ val assistantModule: Module = module {
     single<LocalLanguageModel> { get<UnavailableLanguageModel>() }
     single<ModelInstaller> { get<UnavailableLanguageModel>() }
     factory {
-        ToolRegistry(
-            listOf(
-                MonthSummaryTool(get()),
-                YearSummaryTool(get()),
-                SearchMovementsTool(get()),
-                ForecastTool(get()),
-                CategoriesTool(get()),
-                ProposeNewMovementTool(get(), get()),
-                ProposeMovementEditTool(get(), get(), get()),
-            ),
-        )
+        ToolRegistryFactory { ledgerId ->
+            ToolRegistry(
+                listOf(
+                    MonthSummaryTool(ledgerId, get()),
+                    YearSummaryTool(ledgerId, get()),
+                    SearchMovementsTool(ledgerId, get()),
+                    ForecastTool(ledgerId, get()),
+                    CategoriesTool(get()),
+                    ProposeNewMovementTool(ledgerId, get(), get()),
+                    ProposeMovementEditTool(ledgerId, get(), get(), get()),
+                ),
+            )
+        }
     }
     factoryOf(::AskAssistantUseCase)
     factoryOf(::ApplyProposalUseCase)

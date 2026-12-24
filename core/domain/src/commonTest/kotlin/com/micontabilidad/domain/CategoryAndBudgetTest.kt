@@ -76,12 +76,12 @@ class CategoryAndBudgetTest {
     @Test
     fun setBudgetRejectsNonPositiveLimits() = runTest {
         val set = SetBudgetUseCase(budgets)
-        val error = (set(1, Money.ZERO).exceptionOrNull() as MovementValidationException).error
+        val error = (set(1, 1, Money.ZERO).exceptionOrNull() as MovementValidationException).error
         assertEquals(MovementError.NON_POSITIVE_AMOUNT, error)
-        assertTrue(set(1, euros(50)).isSuccess)
-        assertTrue(set(1, euros(70)).isSuccess)
+        assertTrue(set(1, 1, euros(50)).isSuccess)
+        assertTrue(set(1, 1, euros(70)).isSuccess)
         assertEquals(listOf(Budget(1, euros(70))), budgets.items.value)
-        RemoveBudgetUseCase(budgets)(1)
+        RemoveBudgetUseCase(budgets)(1, 1)
         assertTrue(budgets.items.value.isEmpty())
     }
 
@@ -97,11 +97,11 @@ class CategoryAndBudgetTest {
         movements.save(
             movement(id = 0, title = "Sueldo", type = MovementType.INCOME, start = LocalDate(2027, 3, 1), amount = euros(1000), categoryId = 2),
         )
-        budgets.set(1, euros(20))
-        budgets.set(3, euros(200))
-        budgets.set(2, euros(10)) // los ingresos no consumen presupuesto
+        budgets.set(1, 1, euros(20))
+        budgets.set(1, 3, euros(200))
+        budgets.set(1, 2, euros(10)) // los ingresos no consumen presupuesto
 
-        val summary = ObserveMonthSummaryUseCase(movements, categories, budgets)(YearMonth(2027, 3)).first()
+        val summary = ObserveMonthSummaryUseCase(movements, categories, budgets)(1, YearMonth(2027, 3)).first()
 
         val streaming = summary.budgets.first { it.category.id == 1L }
         assertEquals(euros(25), streaming.spent)
@@ -114,8 +114,8 @@ class CategoryAndBudgetTest {
 
     @Test
     fun budgetOfADeletedCategoryIsIgnored() = runTest {
-        budgets.set(42, euros(10))
-        val summary = ObserveMonthSummaryUseCase(movements, categories, budgets)(YearMonth(2027, 3)).first()
+        budgets.set(1, 42, euros(10))
+        val summary = ObserveMonthSummaryUseCase(movements, categories, budgets)(1, YearMonth(2027, 3)).first()
         assertTrue(summary.budgets.isEmpty())
     }
 }

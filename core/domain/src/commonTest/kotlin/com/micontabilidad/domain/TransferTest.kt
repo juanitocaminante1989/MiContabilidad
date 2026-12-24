@@ -35,8 +35,8 @@ class TransferTest {
 
     private class FakeBackupRepository(var data: BackupData) : BackupRepository {
         var restored: BackupData? = null
-        override suspend fun snapshot() = data
-        override suspend fun restore(data: BackupData) {
+        override suspend fun snapshot(ledgerId: Long) = data
+        override suspend fun restore(ledgerId: Long, data: BackupData) {
             restored = data
         }
     }
@@ -63,7 +63,7 @@ class TransferTest {
     @Test
     fun backupSurvivesAJsonRoundTrip() {
         val data = sampleData()
-        assertEquals(data, BackupCodec.decode(BackupCodec.encode(data)))
+        assertEquals(data.withoutLedger(), BackupCodec.decode(BackupCodec.encode(data)))
     }
 
     @Test
@@ -79,16 +79,16 @@ class TransferTest {
     @Test
     fun importBackupRestoresOnlyWhenTheFileIsValid() = runTest {
         val repository = FakeBackupRepository(sampleData())
-        val json = ExportBackupUseCase(repository)()
+        val json = ExportBackupUseCase(repository)(1)
         val import = ImportBackupUseCase(repository)
 
-        val result = import(json).getOrThrow()
+        val result = import(1, json).getOrThrow()
         assertEquals(2, result.categories)
         assertEquals(5, result.movements)
-        assertEquals(sampleData(), repository.restored)
+        assertEquals(sampleData().withoutLedger(), repository.restored)
 
         repository.restored = null
-        assertTrue(import("{}").isFailure)
+        assertTrue(import(1, "{}").isFailure)
         assertNull(repository.restored)
     }
 
@@ -171,15 +171,15 @@ class TransferTest {
         val csv = "Fecha;Concepto;Importe\n15/03/2027;Mercadona;-45,30\n16/03/2027;Nómina;1500,00\n15/03/2027;Mercadona;-45,30\n"
         val import = ImportCsvUseCase(movements, categories)
 
-        val first = import.preview(csv)
+        val first = import.preview(1, csv)
         assertEquals(2, first.newRows.size) // el tercero es una repetición dentro del propio archivo
         assertEquals(1, first.duplicates)
-        assertEquals(2, import(first.newRows).getOrThrow())
+        assertEquals(2, import(1, first.newRows).getOrThrow())
 
-        val saved = movements.observeMovementsIn(YearMonth(2027, 3)).first()
+        val saved = movements.observeMovementsIn(1, YearMonth(2027, 3)).first()
         assertEquals(listOf("Mercadona", "Nómina"), saved.map { it.title }.sorted())
 
-        val second = import.preview(csv)
+        val second = import.preview(1, csv)
         assertTrue(second.newRows.isEmpty())
         assertEquals(3, second.duplicates)
     }
@@ -187,7 +187,7 @@ class TransferTest {
     @Test
     fun importedMovementsUseTheOthersCategoryAndAreOneOffVariable() = runTest {
         val import = ImportCsvUseCase(movements, categories)
-        import(import.preview("15/03/2027;Cafetería;-2,50\n").newRows).getOrThrow()
+        import(1, import.preview(1, "15/03/2027;Cafetería;-2,50\n").newRows).getOrThrow()
         val stored = movements.getMovement(1)!!
         assertEquals(2L, stored.categoryId)
         assertFalse(stored.isRecurring)
@@ -197,10 +197,12 @@ class TransferTest {
     @Test
     fun exportsTheYearAsExcelFriendlyCsv() = runTest {
         movements.save(movement(id = 0, title = "Netflix", start = LocalDate(2027, 1, 31), amount = euros(10), categoryId = 1))
-        val csv = ExportCsvUseCase(ObserveYearSummaryUseCase(movements, categories))(2027)
+        val csv = ExportCsvUseCase(ObserveYearSummaryUseCase(movements, categories))(1, 2027)
 
         assertTrue(csv.startsWith(Csv.BOM + "Fecha;Título;Tipo;Naturaleza;Categoría;Recurrente;Importe\r\n"))
         assertTrue("2027-01-31;Netflix;Gasto;Fijo;Casa;Sí;-10,00" in csv)
         assertEquals(1 + 12, Csv.parse(csv).size)
     }
+
+    private fun BackupData.withoutLedger() = copy(movements = movements.map { it.copy(ledgerId = 0) })
 }

@@ -1,5 +1,15 @@
 package com.micontabilidad.app.di
 
+import com.micontabilidad.domain.usecase.SetNotificationsEnabledUseCase
+import com.micontabilidad.domain.usecase.SetThemeModeUseCase
+import com.micontabilidad.domain.usecase.SetLanguageUseCase
+import com.micontabilidad.domain.usecase.ObserveAppSettingsUseCase
+import com.micontabilidad.domain.usecase.DeleteLedgerUseCase
+import com.micontabilidad.domain.usecase.RenameLedgerUseCase
+import com.micontabilidad.domain.usecase.CreateLedgerUseCase
+import com.micontabilidad.domain.usecase.ObserveLedgersUseCase
+import com.micontabilidad.app.presentation.settings.SettingsViewModel
+import com.micontabilidad.app.presentation.ledgers.LedgersViewModel
 import com.micontabilidad.app.presentation.assistant.AssistantViewModel
 import com.micontabilidad.app.presentation.categories.CategoriesViewModel
 import com.micontabilidad.app.presentation.editor.MovementEditorViewModel
@@ -38,6 +48,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.parameter.ParametersHolder
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
@@ -64,18 +75,32 @@ val domainModule = module {
     factoryOf(::ImportBackupUseCase)
     factoryOf(::ExportCsvUseCase)
     factoryOf(::ImportCsvUseCase)
+    factoryOf(::ObserveLedgersUseCase)
+    factoryOf(::CreateLedgerUseCase)
+    factoryOf(::RenameLedgerUseCase)
+    factoryOf(::DeleteLedgerUseCase)
+    factoryOf(::ObserveAppSettingsUseCase)
+    factoryOf(::SetLanguageUseCase)
+    factoryOf(::SetThemeModeUseCase)
+    factoryOf(::SetNotificationsEnabledUseCase)
 }
 
+/** Los ViewModels de una contabilidad reciben su id como primer parámetro. */
 val presentationModule = module {
-    viewModelOf(::MonthViewModel)
-    viewModelOf(::CategoriesViewModel)
-    viewModelOf(::StatsViewModel)
-    viewModelOf(::TransferViewModel)
-    viewModelOf(::AssistantViewModel)
+    viewModelOf(::LedgersViewModel)
+    viewModelOf(::SettingsViewModel)
+    viewModel { params -> MonthViewModel(params.ledgerId(), get(), get(), get(), get(), get()) }
+    viewModel { params ->
+        CategoriesViewModel(params.ledgerId(), get(), get(), get(), get(), get(), get(), get())
+    }
+    viewModel { params -> StatsViewModel(params.ledgerId(), get(), get(), get(), get()) }
+    viewModel { params -> TransferViewModel(params.ledgerId(), get(), get(), get(), get(), get()) }
+    viewModel { params -> AssistantViewModel(params.ledgerId(), get(), get(), get(), get(), get(), get()) }
     viewModel { params ->
         MovementEditorViewModel(
-            movementId = params.values.getOrNull(0) as Long?,
-            initialDate = params.values.getOrNull(1) as LocalDate?,
+            ledgerId = params.ledgerId(),
+            movementId = params.values.getOrNull(1) as Long?,
+            initialDate = params.values.getOrNull(2) as LocalDate?,
             dateProvider = get(),
             getMovement = get(),
             observeCategories = get(),
@@ -86,6 +111,8 @@ val presentationModule = module {
         )
     }
 }
+
+private fun ParametersHolder.ledgerId() = values.first() as Long
 
 val appModules = listOf(dataModule, domainModule, assistantModule, presentationModule)
 

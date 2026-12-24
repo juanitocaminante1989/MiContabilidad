@@ -1,5 +1,7 @@
 package com.micontabilidad.assistant.conversation
 
+import com.micontabilidad.domain.model.AppLanguage
+import com.micontabilidad.assistant.tool.ToolRegistryFactory
 import com.micontabilidad.assistant.llm.LocalLanguageModel
 import com.micontabilidad.assistant.model.AssistantError
 import com.micontabilidad.assistant.model.AssistantException
@@ -33,13 +35,19 @@ data class AssistantTurn(
  */
 class AskAssistantUseCase(
     private val model: LocalLanguageModel,
-    private val tools: ToolRegistry,
+    private val toolFactory: ToolRegistryFactory,
     private val dateProvider: DateProvider,
 ) {
-    suspend operator fun invoke(history: List<ChatMessage>, userText: String): Result<AssistantTurn> = runCatching {
+    suspend operator fun invoke(
+        ledgerId: Long,
+        history: List<ChatMessage>,
+        userText: String,
+        language: AppLanguage = AppLanguage.SPANISH,
+    ): Result<AssistantTurn> = runCatching {
+        val tools = toolFactory.create(ledgerId)
         val added = mutableListOf<ChatMessage>(ChatMessage.User(userText.trim()))
         val proposals = mutableListOf<AssistantProposal>()
-        val systemPrompt = SystemPrompt.build(dateProvider.today())
+        val systemPrompt = SystemPrompt.build(dateProvider.today(), language)
         repeat(MAX_STEPS) {
             when (val reply = model.generate(GenerationRequest(systemPrompt, history + added, tools.specs))) {
                 is ModelReply.Text -> {
@@ -49,7 +57,7 @@ class AskAssistantUseCase(
                 is ModelReply.ToolCalls -> {
                     added += ChatMessage.ToolCalls(reply.calls)
                     reply.calls.forEach { call ->
-                        added += ChatMessage.ToolResult(call.id, call.name, execute(call, proposals))
+                        added += ChatMessage.ToolResult(call.id, call.name, execute(tools, call, proposals))
                     }
                 }
             }
@@ -57,7 +65,7 @@ class AskAssistantUseCase(
         throw AssistantException(AssistantError.TOO_MANY_STEPS)
     }
 
-    private suspend fun execute(call: ToolCall, proposals: MutableList<AssistantProposal>): JsonElement {
+    private suspend fun execute(tools: ToolRegistry, call: ToolCall, proposals: MutableList<AssistantProposal>): JsonElement {
         val tool = tools.find(call.name) ?: return error("La herramienta '${call.name}' no existe")
         val outcome = try {
             tool.execute(call.arguments)

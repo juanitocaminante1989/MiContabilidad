@@ -17,11 +17,11 @@ class ObserveMonthSummaryUseCase(
     private val categoryRepository: CategoryRepository,
     private val budgetRepository: BudgetRepository,
 ) {
-    operator fun invoke(month: YearMonth): Flow<MonthSummary> =
+    operator fun invoke(ledgerId: Long, month: YearMonth): Flow<MonthSummary> =
         combine(
-            movementRepository.observeMovementsIn(month),
+            movementRepository.observeMovementsIn(ledgerId, month),
             categoryRepository.observeCategories(),
-            budgetRepository.observeBudgets(),
+            budgetRepository.observeBudgets(ledgerId),
         ) { movements, categories, budgets -> buildSummary(month, movements, categories, budgets) }
 
     internal fun buildSummary(

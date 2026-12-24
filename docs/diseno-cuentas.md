@@ -3,6 +3,9 @@
 Estado: **propuesta para decidir**. No hay código de esta funcionalidad. Este documento sirve para acordar el
 alcance antes de tocar el modelo, porque es el cambio más profundo de los que se han valorado.
 
+> Desde el esquema v3 la app tiene **varias contabilidades** (`Ledger`). Las cuentas o carteras de este documento son
+> otra cosa: vivirían *dentro* de una contabilidad (habría que añadirles `ledger_id` y crear una por contabilidad).
+
 ## 1. Qué problema resuelve
 
 Hoy la app responde a "¿cuánto gasto e ingreso por mes?", pero no a "¿cuánto dinero tengo y dónde?".
@@ -12,7 +15,7 @@ Las cuentas añaden:
 - Movimientos asignados a una cuenta.
 - Transferencias entre cuentas, que **no** son ingreso ni gasto.
 - Previsión de saldo real por cuenta, en lugar del "saldo actual" manual que existe ahora
-  (`forecast_starting_balance_cents` en `SettingEntity`).
+  (`starting_balance_cents` de cada contabilidad en `LedgerEntity`).
 
 ## 2. Decisiones de diseño, con recomendación
 
@@ -62,9 +65,9 @@ y `ObserveForecastUseCase` pasa a recibir la cuenta o el conjunto de cuentas.
 Reglas a testear: saldo con recurrencias semanales, trimestrales y con fecha de fin; transferencias recurrentes;
 ajustes; cuenta archivada (no se ofrece en el editor, pero conserva su historial); borrar cuenta reasigna.
 
-## 4. Datos y migración (esquema v3)
+## 4. Datos y migración (esquema v4)
 
-`core/data/src/commonMain/sqldelight/migrations/2.sqm`:
+`core/data/src/commonMain/sqldelight/migrations/3.sqm`:
 
 ```sql
 CREATE TABLE AccountEntity (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, type TEXT NOT NULL,
@@ -77,10 +80,10 @@ CREATE TABLE BalanceAdjustmentEntity (...);
 ```
 
 - Los movimientos existentes pasan a la **Cuenta principal**, así nadie pierde datos.
-- El saldo manual de la previsión (`forecast_starting_balance_cents`) se convierte en el saldo inicial de esa cuenta
-  (a fecha de hoy) y la clave deja de usarse.
-- Hay que generar la instantánea `3.db` con `generateCommonMainAccountingDatabaseSchema` y mantener el test de
-  migración de `SqlFeaturesTest` (v1→v2) y añadir uno v2→v3.
+- El saldo manual de la previsión (`LedgerEntity.starting_balance_cents`) se convierte en el saldo inicial de esa cuenta
+  (a fecha de hoy) y la columna deja de usarse.
+- Hay que generar la instantánea `4.db` con `generateCommonMainAccountingDatabaseSchema` y mantener el test de
+  migración de `SqlFeaturesTest` (v1→v2 y v2→v3) y añadir uno v3→v4.
 - **Copia de seguridad:** `BackupCodec.FORMAT_VERSION = 2`. El decodificador debe seguir aceptando la versión 1
   (sin cuentas) y asignarla a una cuenta por defecto.
 

@@ -28,6 +28,7 @@ data class StatsUiState(
 
 /** Resumen anual con comparativas y previsión de saldo. */
 class StatsViewModel(
+    private val ledgerId: Long,
     dateProvider: DateProvider,
     private val observeYearSummary: ObserveYearSummaryUseCase,
     observeForecast: ObserveForecastUseCase,
@@ -40,8 +41,8 @@ class StatsViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<StatsUiState> = combine(
         year,
-        year.flatMapLatest { observeYearSummary(it) },
-        observeForecast(),
+        year.flatMapLatest { observeYearSummary(ledgerId, it) },
+        observeForecast(ledgerId),
         balanceError,
     ) { year, summary, forecast, balanceError ->
         // Al cambiar de año, el resumen anterior puede llegar un instante tarde: se descarta si no coincide.
@@ -57,7 +58,7 @@ class StatsViewModel(
         val balance = MoneyFormat.parseSigned(text)
         balanceError.value = balance == null
         balance ?: return
-        viewModelScope.launch { setStartingBalance(balance) }
+        viewModelScope.launch { setStartingBalance(ledgerId, balance) }
     }
 
     private companion object {

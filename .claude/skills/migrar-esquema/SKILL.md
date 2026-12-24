@@ -5,7 +5,7 @@ description: Cambia el esquema SQLDelight de MiContabilidad con su migración, i
 
 # Migrar el esquema
 
-El esquema actual es la **versión 2** (ver `core/data/src/commonMain/sqldelight/`). Para pasar de la versión N a N+1:
+El esquema actual es la **versión 3** (ver `core/data/src/commonMain/sqldelight/`). Para pasar de la versión N a N+1:
 
 1. **No modifiques todavía los `.sq`.** Con el esquema actual, asegúrate de que existe `databases/N.db`
    (si no: `./gradlew :core:data:generateCommonMainAccountingDatabaseSchema`).

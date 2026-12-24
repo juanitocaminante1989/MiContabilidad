@@ -1,5 +1,11 @@
 package com.micontabilidad.app.ui.month
 
+import org.koin.core.parameter.parametersOf
+import com.micontabilidad.app.ui.theme.LocalAppLanguage
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +27,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
-import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -72,18 +78,22 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Conecta la pantalla con su ViewModel; la pantalla en sí no conoce Koin ni el ViewModel. */
 @Composable
 fun MonthRoute(
+    ledgerId: Long,
+    onBack: () -> Unit,
     onAddMovement: (initialDate: LocalDate?) -> Unit,
     onOpenMovement: (Long) -> Unit,
     onOpenCategories: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenTransfer: () -> Unit,
     onOpenAssistant: () -> Unit,
-    viewModel: MonthViewModel = koinViewModel(),
+    viewModel: MonthViewModel = koinViewModel(parameters = { parametersOf(ledgerId) }),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.isLedgerMissing) { if (state.isLedgerMissing) onBack() }
     MonthScreen(
         state = state,
         actions = MonthActions(
+            onBack = onBack,
             onPreviousMonth = viewModel::onPreviousMonth,
             onNextMonth = viewModel::onNextMonth,
             onCurrentMonth = viewModel::onCurrentMonth,
@@ -105,6 +115,7 @@ fun MonthRoute(
 
 /** Acciones de la pantalla principal, agrupadas para no acoplar el composable al ViewModel. */
 data class MonthActions(
+    val onBack: () -> Unit,
     val onPreviousMonth: () -> Unit,
     val onNextMonth: () -> Unit,
     val onCurrentMonth: () -> Unit,
@@ -128,20 +139,14 @@ fun MonthScreen(state: MonthUiState, actions: MonthActions) {
     var showMenu by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(DateFormat.month(state.month)) },
+            TopAppBar(
+                title = { Text(state.ledgerName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onPreviousMonth) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(Res.string.previous_month))
+                    IconButton(onClick = actions.onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
                     }
                 },
                 actions = {
-                    if (!state.isCurrentMonth) {
-                        TextButton(onClick = actions.onCurrentMonth) { Text(stringResource(Res.string.current_month)) }
-                    }
-                    IconButton(onClick = actions.onNextMonth) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.next_month))
-                    }
                     IconButton(onClick = { showFilters = !showFilters }) {
                         Icon(Icons.Filled.Search, stringResource(Res.string.search))
                     }
@@ -171,13 +176,40 @@ fun MonthScreen(state: MonthUiState, actions: MonthActions) {
                 CircularProgressIndicator()
             }
         } else {
-            MonthContent(
-                state = state,
-                summary = summary,
-                showFilters = showFilters || state.filter.isActive,
-                actions = actions,
-                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 88.dp),
-            )
+            Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                MonthSelector(state, actions)
+                MonthContent(
+                    state = state,
+                    summary = summary,
+                    showFilters = showFilters || state.filter.isActive,
+                    actions = actions,
+                    contentPadding = PaddingValues(bottom = 88.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthSelector(state: MonthUiState, actions: MonthActions) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = actions.onPreviousMonth) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(Res.string.previous_month))
+        }
+        Text(
+            DateFormat.month(state.month, LocalAppLanguage.current),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
+        if (!state.isCurrentMonth) {
+            TextButton(onClick = actions.onCurrentMonth) { Text(stringResource(Res.string.current_month)) }
+        }
+        IconButton(onClick = actions.onNextMonth) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.next_month))
         }
     }
 }

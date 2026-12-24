@@ -24,8 +24,9 @@ internal class SqlMovementRepository(
 
     private val queries = database.movementQueries
 
-    override fun observeMovementsBetween(from: YearMonth, to: YearMonth): Flow<List<Movement>> =
+    override fun observeMovementsBetween(ledgerId: Long, from: YearMonth, to: YearMonth): Flow<List<Movement>> =
         queries.selectActiveBetween(
+            ledgerId = ledgerId,
             monthEnd = to.lastDay.toString(),
             monthStart = from.firstDay.toString(),
             mapper = ::movementRow,
@@ -51,6 +52,7 @@ internal class SqlMovementRepository(
                     end_date = movement.endDateOrNull,
                     recurrence_unit = movement.recurrenceUnit,
                     recurrence_interval = movement.recurrenceInterval,
+                    ledger_id = movement.ledgerId,
                 )
                 queries.lastInsertedId().executeAsOne()
             } else {

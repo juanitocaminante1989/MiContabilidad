@@ -1,5 +1,6 @@
 package com.micontabilidad.app.ui.assistant
 
+import org.koin.core.parameter.parametersOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,7 +71,11 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** Conecta la pantalla del asistente con su ViewModel. */
 @Composable
-fun AssistantRoute(onBack: () -> Unit, viewModel: AssistantViewModel = koinViewModel()) {
+fun AssistantRoute(
+    ledgerId: Long,
+    onBack: () -> Unit,
+    viewModel: AssistantViewModel = koinViewModel(parameters = { parametersOf(ledgerId) }),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     AssistantScreen(
         state = state,

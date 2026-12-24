@@ -43,6 +43,7 @@ class ApplyProposalUseCase(
     /** Solo cambia título y categoría: fecha, recurrencia e historial de importes se mantienen. */
     private fun Movement.detailsInput(changes: MovementChanges) = MovementInput(
         id = id,
+        ledgerId = ledgerId,
         title = changes.title ?: title,
         type = type,
         nature = nature,

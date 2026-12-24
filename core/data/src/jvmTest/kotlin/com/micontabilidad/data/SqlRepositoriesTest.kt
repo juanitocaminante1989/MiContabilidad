@@ -32,6 +32,7 @@ class SqlRepositoriesTest {
         type = MovementType.EXPENSE,
         nature = MovementNature.FIXED,
         categoryId = 1,
+        ledgerId = 1,
         startDate = start,
         recurrence = Recurrence.Monthly(until),
         amountHistory = listOf(AmountChange(start, Money(1299))),
@@ -66,10 +67,10 @@ class SqlRepositoriesTest {
             netflix(LocalDate(2027, 8, 20)).copy(title = "Compra", recurrence = Recurrence.None),
         )
 
-        assertTrue(movements.observeMovementsIn(YearMonth(2027, 2)).first().isEmpty())
-        assertEquals(listOf("Netflix"), movements.observeMovementsIn(YearMonth(2027, 4)).first().map { it.title })
-        assertTrue(movements.observeMovementsIn(YearMonth(2027, 6)).first().isEmpty())
-        assertEquals(listOf("Compra"), movements.observeMovementsIn(YearMonth(2027, 8)).first().map { it.title })
+        assertTrue(movements.observeMovementsIn(1, YearMonth(2027, 2)).first().isEmpty())
+        assertEquals(listOf("Netflix"), movements.observeMovementsIn(1, YearMonth(2027, 4)).first().map { it.title })
+        assertTrue(movements.observeMovementsIn(1, YearMonth(2027, 6)).first().isEmpty())
+        assertEquals(listOf("Compra"), movements.observeMovementsIn(1, YearMonth(2027, 8)).first().map { it.title })
     }
 
     @Test

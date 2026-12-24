@@ -1,5 +1,6 @@
 package com.micontabilidad.app
 
+import com.micontabilidad.domain.usecase.ObserveLedgersUseCase
 import app.cash.turbine.test
 import com.micontabilidad.app.presentation.editor.EditorError
 import com.micontabilidad.app.presentation.editor.MovementEditorViewModel
@@ -55,6 +56,7 @@ class ViewModelsTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun editor(id: Long? = null) = MovementEditorViewModel(
+        ledgerId = 1,
         movementId = id,
         initialDate = null,
         dateProvider = dateProvider,
@@ -67,10 +69,12 @@ class ViewModelsTest {
     )
 
     private fun monthViewModel() = MonthViewModel(
+        ledgerId = 1,
         observeMonthSummary = ObserveMonthSummaryUseCase(movements, categories, budgets),
         observeCategories = ObserveCategoriesUseCase(categories),
         observeReminders = ObserveRemindersUseCase(movements, categories, budgets, dateProvider),
         dateProvider = dateProvider,
+        observeLedgers = ObserveLedgersUseCase(FakeLedgerRepository()),
     )
 
     @Test

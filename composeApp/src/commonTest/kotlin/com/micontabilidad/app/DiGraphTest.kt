@@ -1,5 +1,9 @@
 package com.micontabilidad.app
 
+import com.micontabilidad.app.presentation.settings.SettingsViewModel
+import com.micontabilidad.app.presentation.ledgers.LedgersViewModel
+import org.koin.core.parameter.parametersOf
+import com.micontabilidad.domain.repository.LedgerRepository
 import com.micontabilidad.app.presentation.assistant.AssistantViewModel
 import com.micontabilidad.assistant.di.assistantModule
 import com.micontabilidad.app.di.domainModule
@@ -47,16 +51,19 @@ class DiGraphTest {
             single<CategoryRepository> { categories }
             single<BudgetRepository> { budgets }
             single<SettingsRepository> { FakeSettingsRepository() }
+            single<LedgerRepository> { FakeLedgerRepository() }
             single<BackupRepository> { FakeBackupRepository(movements, categories, budgets) }
         }
         val koin = koinApplication { modules(fakes, domainModule, assistantModule, presentationModule) }.koin
 
-        assertNotNull(koin.get<MonthViewModel>())
-        assertNotNull(koin.get<CategoriesViewModel>())
-        assertNotNull(koin.get<StatsViewModel>())
-        assertNotNull(koin.get<TransferViewModel>())
-        assertNotNull(koin.get<AssistantViewModel>())
-        assertNotNull(koin.get<MovementEditorViewModel> { org.koin.core.parameter.parametersOf(null, null) })
+        assertNotNull(koin.get<LedgersViewModel>())
+        assertNotNull(koin.get<SettingsViewModel>())
+        assertNotNull(koin.get<MonthViewModel> { parametersOf(1L) })
+        assertNotNull(koin.get<CategoriesViewModel> { parametersOf(1L) })
+        assertNotNull(koin.get<StatsViewModel> { parametersOf(1L) })
+        assertNotNull(koin.get<TransferViewModel> { parametersOf(1L) })
+        assertNotNull(koin.get<AssistantViewModel> { parametersOf(1L) })
+        assertNotNull(koin.get<MovementEditorViewModel> { parametersOf(1L, null, null) })
         // Lo usa el aviso diario de Android fuera de cualquier pantalla.
         assertNotNull(koin.get<ObserveRemindersUseCase>())
     }

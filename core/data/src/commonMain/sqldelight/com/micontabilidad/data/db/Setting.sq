@@ -7,14 +7,8 @@ CREATE TABLE SettingEntity (
 selectByKey:
 SELECT value FROM SettingEntity WHERE key = ?;
 
-selectAll:
-SELECT key, value FROM SettingEntity;
-
 upsert:
 INSERT OR REPLACE INTO SettingEntity (key, value) VALUES (?, ?);
 
 deleteByKey:
 DELETE FROM SettingEntity WHERE key = ?;
-
-deleteAll:
-DELETE FROM SettingEntity;

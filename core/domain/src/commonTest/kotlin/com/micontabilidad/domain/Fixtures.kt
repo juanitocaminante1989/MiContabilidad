@@ -1,5 +1,7 @@
 package com.micontabilidad.domain
 
+import com.micontabilidad.domain.repository.LedgerRepository
+import com.micontabilidad.domain.model.Ledger
 import com.micontabilidad.domain.model.AmountChange
 import com.micontabilidad.domain.model.Money
 import com.micontabilidad.domain.model.Movement
@@ -22,6 +24,7 @@ fun euros(value: Int) = Money(value * 100L)
 
 fun movement(
     id: Long = 1,
+    ledgerId: Long = 1,
     title: String = "Netflix",
     type: MovementType = MovementType.EXPENSE,
     start: LocalDate = LocalDate(2027, 1, 31),
@@ -30,6 +33,7 @@ fun movement(
     categoryId: Long = 1,
 ) = Movement(
     id = id,
+    ledgerId = ledgerId,
     title = title,
     type = type,
     nature = MovementNature.FIXED,
@@ -43,8 +47,8 @@ class InMemoryMovementRepository : MovementRepository {
     private val items = MutableStateFlow<Map<Long, Movement>>(emptyMap())
     private var nextId = 1L
 
-    override fun observeMovementsBetween(from: YearMonth, to: YearMonth): Flow<List<Movement>> =
-        items.map { it.values.toList() }
+    override fun observeMovementsBetween(ledgerId: Long, from: YearMonth, to: YearMonth): Flow<List<Movement>> =
+        items.map { all -> all.values.filter { it.ledgerId == ledgerId } }
 
     override suspend fun getMovement(id: Long): Movement? = items.value[id]
 
@@ -82,13 +86,25 @@ class InMemoryCategoryRepository(
 }
 
 class InMemoryBudgetRepository : BudgetRepository {
+    /** Presupuestos de la contabilidad 1, que es la que usan casi todos los tests. */
     val items = MutableStateFlow<List<Budget>>(emptyList())
-    override fun observeBudgets(): Flow<List<Budget>> = items
-    override suspend fun set(categoryId: Long, limit: Money) {
-        items.value = items.value.filterNot { it.categoryId == categoryId } + Budget(categoryId, limit)
-    }
-    override suspend fun remove(categoryId: Long) {
-        items.value = items.value.filterNot { it.categoryId == categoryId }
+    private val others = MutableStateFlow<Map<Long, List<Budget>>>(emptyMap())
+
+    override fun observeBudgets(ledgerId: Long): Flow<List<Budget>> =
+        if (ledgerId == 1L) items else others.map { it[ledgerId].orEmpty() }
+
+    override suspend fun set(ledgerId: Long, categoryId: Long, limit: Money) =
+        change(ledgerId) { list -> list.filterNot { it.categoryId == categoryId } + Budget(categoryId, limit) }
+
+    override suspend fun remove(ledgerId: Long, categoryId: Long) =
+        change(ledgerId) { list -> list.filterNot { it.categoryId == categoryId } }
+
+    private fun change(ledgerId: Long, block: (List<Budget>) -> List<Budget>) {
+        if (ledgerId == 1L) {
+            items.value = block(items.value)
+        } else {
+            others.value = others.value + (ledgerId to block(others.value[ledgerId].orEmpty()))
+        }
     }
 }
 
@@ -100,5 +116,33 @@ class InMemorySettingsRepository : SettingsRepository {
     }
     override suspend fun remove(key: String) {
         values.value = values.value - key
+    }
+}
+
+class InMemoryLedgerRepository(initial: List<Ledger> = listOf(Ledger(1, "Personal"))) : LedgerRepository {
+    val items = MutableStateFlow(initial)
+    private val balances = MutableStateFlow<Map<Long, Money>>(emptyMap())
+    private var nextId = (initial.maxOfOrNull { it.id } ?: 0) + 1
+
+    override fun observeLedgers(): Flow<List<Ledger>> = items
+
+    override suspend fun add(name: String): Long {
+        val id = nextId++
+        items.value = items.value + Ledger(id, name)
+        return id
+    }
+
+    override suspend fun rename(id: Long, name: String) {
+        items.value = items.value.map { if (it.id == id) it.copy(name = name) else it }
+    }
+
+    override suspend fun delete(id: Long) {
+        items.value = items.value.filterNot { it.id == id }
+    }
+
+    override fun observeStartingBalance(id: Long): Flow<Money> = balances.map { it[id] ?: Money(0) }
+
+    override suspend fun setStartingBalance(id: Long, balance: Money) {
+        balances.value = balances.value + (id to balance)
     }
 }

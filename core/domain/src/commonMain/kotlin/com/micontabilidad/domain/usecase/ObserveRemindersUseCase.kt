@@ -23,13 +23,13 @@ class ObserveRemindersUseCase(
     private val budgetRepository: BudgetRepository,
     private val dateProvider: DateProvider,
 ) {
-    operator fun invoke(daysAhead: Int = DEFAULT_DAYS_AHEAD): Flow<Reminders> {
+    operator fun invoke(ledgerId: Long, daysAhead: Int = DEFAULT_DAYS_AHEAD): Flow<Reminders> {
         val today = dateProvider.today()
         val limit = today.plus(daysAhead, DateTimeUnit.DAY)
         return combine(
-            movementRepository.observeMovementsBetween(today.yearMonth, limit.yearMonth),
+            movementRepository.observeMovementsBetween(ledgerId, today.yearMonth, limit.yearMonth),
             categoryRepository.observeCategories(),
-            budgetRepository.observeBudgets(),
+            budgetRepository.observeBudgets(ledgerId),
         ) { movements, categories, budgets ->
             val payments = listOf(today.yearMonth, limit.yearMonth).distinct().flatMap { month ->
                 buildMonthSummary(month, movements, categories).occurrences

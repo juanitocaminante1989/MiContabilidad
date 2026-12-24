@@ -1,5 +1,6 @@
 package com.micontabilidad.app.ui.transfer
 
+import org.koin.core.parameter.parametersOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,7 +50,11 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TransferRoute(onBack: () -> Unit, viewModel: TransferViewModel = koinViewModel()) {
+fun TransferRoute(
+    ledgerId: Long,
+    onBack: () -> Unit,
+    viewModel: TransferViewModel = koinViewModel(parameters = { parametersOf(ledgerId) }),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val files = rememberFileTransfer()
     val scope = rememberCoroutineScope()

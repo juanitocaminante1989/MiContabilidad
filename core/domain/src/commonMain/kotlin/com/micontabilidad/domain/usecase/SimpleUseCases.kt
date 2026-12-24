@@ -7,7 +7,9 @@ import com.micontabilidad.domain.repository.MovementRepository
 import kotlinx.coroutines.flow.Flow
 
 class GetMovementUseCase(private val repository: MovementRepository) {
-    suspend operator fun invoke(id: Long): Movement? = repository.getMovement(id)
+    /** `null` si no existe o es de otra contabilidad. */
+    suspend operator fun invoke(ledgerId: Long, id: Long): Movement? =
+        repository.getMovement(id)?.takeIf { it.ledgerId == ledgerId }
 }
 
 class DeleteMovementUseCase(private val repository: MovementRepository) {

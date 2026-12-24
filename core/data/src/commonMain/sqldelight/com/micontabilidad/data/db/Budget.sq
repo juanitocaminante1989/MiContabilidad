@@ -1,17 +1,19 @@
--- Límite mensual de gasto por categoría.
+-- Límite mensual de gasto por categoría en cada contabilidad.
 CREATE TABLE BudgetEntity (
-    category_id INTEGER PRIMARY KEY REFERENCES CategoryEntity(id) ON DELETE CASCADE,
-    limit_cents INTEGER NOT NULL
+    category_id INTEGER NOT NULL REFERENCES CategoryEntity(id) ON DELETE CASCADE,
+    limit_cents INTEGER NOT NULL,
+    ledger_id INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (ledger_id, category_id)
 );
 
-selectAll:
-SELECT category_id, limit_cents FROM BudgetEntity;
+selectByLedger:
+SELECT category_id, limit_cents FROM BudgetEntity WHERE ledger_id = ?;
 
 upsert:
-INSERT OR REPLACE INTO BudgetEntity (category_id, limit_cents) VALUES (?, ?);
+INSERT OR REPLACE INTO BudgetEntity (ledger_id, category_id, limit_cents) VALUES (?, ?, ?);
 
-deleteByCategory:
-DELETE FROM BudgetEntity WHERE category_id = ?;
+deleteOne:
+DELETE FROM BudgetEntity WHERE ledger_id = ? AND category_id = ?;
 
-deleteAll:
-DELETE FROM BudgetEntity;
+deleteByLedger:
+DELETE FROM BudgetEntity WHERE ledger_id = ?;

@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.Flow
 
 interface BudgetRepository {
 
-    fun observeBudgets(): Flow<List<Budget>>
+    fun observeBudgets(ledgerId: Long): Flow<List<Budget>>
 
     /** Crea o sustituye el presupuesto de la categoría. */
-    suspend fun set(categoryId: Long, limit: Money)
+    suspend fun set(ledgerId: Long, categoryId: Long, limit: Money)
 
-    suspend fun remove(categoryId: Long)
+    suspend fun remove(ledgerId: Long, categoryId: Long)
 }

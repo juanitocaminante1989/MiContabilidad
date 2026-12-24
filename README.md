@@ -6,13 +6,16 @@ cambiar su importe a partir de una fecha y ver el desglose mensual por categorí
 
 ## Funcionalidades
 
+- **Varias contabilidades** independientes, listadas en la pantalla principal (crear, renombrar y eliminar). Comparten
+  las categorías; movimientos, presupuestos y saldo son de cada una.
+- **Ajustes** (menú lateral): aviso diario, idioma (español o inglés) y modo oscuro.
 - **Categorías** editables (nombre, color) y **presupuestos mensuales** con avisos al acercarse o superar el límite.
 - **Recurrencias**: cada semana, cada N semanas, mensual, trimestral, semestral, anual o cada N meses; con fecha de fin
   o "dejar de repetir desde aquí".
 - **Búsqueda y filtros** del mes por texto, tipo, fijo/variable y categoría.
 - **Resumen anual** con comparativa respecto al mes anterior y gasto medio por categoría.
 - **Previsión de saldo** de los próximos 12 meses a partir del saldo actual.
-- **Copia de seguridad** JSON (guardar y restaurar), **exportación CSV** de un año (lista para Excel) e
+- **Copia de seguridad** JSON por contabilidad (guardar y restaurar), **exportación CSV** de un año (lista para Excel) e
   **importación de extractos bancarios** CSV sin duplicar.
 - **Avisos** de pagos próximos y presupuestos: en la pantalla principal y, en Android, como notificación diaria a las 9:00.
 
@@ -39,7 +42,7 @@ core:domain                       → modelos, reglas de negocio, interfaces de 
   de importes (`AmountChange`). Los importes se guardan en céntimos (`Money`) para evitar errores de redondeo.
 - **Casos de uso** con una única responsabilidad: `ObserveMonthSummaryUseCase`, `SaveMovementUseCase`,
   `ChangeAmountFromDateUseCase`, `DeleteMovementUseCase`, etc.
-- **Datos** (`core:data`): implementaciones SQLDelight de `MovementRepository` y `CategoryRepository`.
+- **Datos** (`core:data`): implementaciones SQLDelight de los repositorios del dominio.
   Las categorías por defecto (Casa, Supermercados, Streaming...) se crean con el esquema. El esquema está versionado
   con migraciones SQLDelight (`migrations/*.sqm`) verificadas contra instantáneas (`databases/*.db`).
 - **Presentación** (`composeApp`): cada pantalla tiene un `ViewModel` que expone un único `StateFlow<UiState>`;

@@ -1,5 +1,7 @@
 package com.micontabilidad.app.ui.stats
 
+import com.micontabilidad.app.ui.theme.LocalAppLanguage
+import org.koin.core.parameter.parametersOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -56,7 +58,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun StatsRoute(onBack: () -> Unit, viewModel: StatsViewModel = koinViewModel()) {
+fun StatsRoute(
+    ledgerId: Long,
+    onBack: () -> Unit,
+    viewModel: StatsViewModel = koinViewModel(parameters = { parametersOf(ledgerId) }),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     StatsScreen(
         state = state,
@@ -173,7 +179,7 @@ private fun MonthlyEvolution(summary: YearSummary) {
                 val change = summary.comparison(index)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(DateFormat.month(month.month).substringBefore(' '), style = MaterialTheme.typography.bodyMedium)
+                        Text(DateFormat.month(month.month, LocalAppLanguage.current).substringBefore(' '), style = MaterialTheme.typography.bodyMedium)
                         Text(
                             "+${MoneyFormat.display(month.totalIncome)}  -${MoneyFormat.display(month.totalExpense)}",
                             style = MaterialTheme.typography.bodySmall,
@@ -255,7 +261,7 @@ private fun ForecastTable(forecast: Forecast) {
                 if (index > 0) HorizontalDivider()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text(DateFormat.month(month.month), style = MaterialTheme.typography.bodyMedium)
+                        Text(DateFormat.month(month.month, LocalAppLanguage.current), style = MaterialTheme.typography.bodyMedium)
                         Text(
                             signed(month.net),
                             style = MaterialTheme.typography.labelSmall,

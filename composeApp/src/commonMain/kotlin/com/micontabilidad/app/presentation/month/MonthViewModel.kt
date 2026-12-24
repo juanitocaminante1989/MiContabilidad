@@ -1,5 +1,6 @@
 package com.micontabilidad.app.presentation.month
 
+import com.micontabilidad.domain.usecase.ObserveLedgersUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.micontabilidad.domain.model.MonthSummary
@@ -27,10 +28,12 @@ import kotlinx.datetime.yearMonth
 
 /** Estado de la pantalla principal: desglose del mes seleccionado, filtros y avisos. */
 class MonthViewModel(
+    private val ledgerId: Long,
     private val observeMonthSummary: ObserveMonthSummaryUseCase,
     observeCategories: ObserveCategoriesUseCase,
     observeReminders: ObserveRemindersUseCase,
     private val dateProvider: DateProvider,
+    observeLedgers: ObserveLedgersUseCase,
 ) : ViewModel() {
 
     private val currentMonth: YearMonth get() = dateProvider.today().yearMonth
@@ -40,7 +43,7 @@ class MonthViewModel(
     /** El mes seleccionado junto con su resumen, o `null` mientras se calcula. */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val monthSummaries = selectedMonth.flatMapLatest { month ->
-        observeMonthSummary(month)
+        observeMonthSummary(ledgerId, month)
             .map<MonthSummary, MonthSummary?> { it }
             .onStart { emit(null) }
             .map { summary -> month to summary }
@@ -50,8 +53,10 @@ class MonthViewModel(
         monthSummaries,
         filter,
         observeCategories(),
-        observeReminders(),
-    ) { (month, summary), filter, categories, reminders ->
+        observeReminders(ledgerId),
+        observeLedgers(),
+    ) { (month, summary), filter, categories, reminders, ledgers ->
+        val ledger = ledgers.firstOrNull { it.id == ledgerId }
         MonthUiState(
             month = month,
             isCurrentMonth = month == currentMonth,
@@ -59,6 +64,8 @@ class MonthViewModel(
             filter = filter,
             categories = categories,
             reminders = reminders,
+            ledgerName = ledger?.name.orEmpty(),
+            isLedgerMissing = ledger == null,
         )
     }.stateIn(
         scope = viewModelScope,

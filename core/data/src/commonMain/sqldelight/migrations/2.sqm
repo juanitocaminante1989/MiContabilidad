@@ -1,0 +1,25 @@
+-- Versión 2 → 3: varias contabilidades. Lo que ya existía pasa a la primera.
+CREATE TABLE LedgerEntity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    starting_balance_cents INTEGER NOT NULL DEFAULT 0
+);
+
+INSERT INTO LedgerEntity (id, name, starting_balance_cents)
+VALUES (1, 'Mi contabilidad',
+    COALESCE((SELECT CAST(value AS INTEGER) FROM SettingEntity WHERE key = 'forecast_starting_balance_cents'), 0));
+
+DELETE FROM SettingEntity WHERE key = 'forecast_starting_balance_cents';
+
+ALTER TABLE MovementEntity ADD COLUMN ledger_id INTEGER NOT NULL DEFAULT 1;
+
+-- El presupuesto pasa a ser por contabilidad y categoría: hay que recrear la tabla para cambiar la clave.
+CREATE TABLE BudgetEntityNew (
+    category_id INTEGER NOT NULL REFERENCES CategoryEntity(id) ON DELETE CASCADE,
+    limit_cents INTEGER NOT NULL,
+    ledger_id INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (ledger_id, category_id)
+);
+INSERT INTO BudgetEntityNew (category_id, limit_cents) SELECT category_id, limit_cents FROM BudgetEntity;
+DROP TABLE BudgetEntity;
+ALTER TABLE BudgetEntityNew RENAME TO BudgetEntity;

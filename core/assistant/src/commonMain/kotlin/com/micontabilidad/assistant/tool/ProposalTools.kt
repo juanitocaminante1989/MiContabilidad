@@ -37,6 +37,7 @@ private fun Money.requirePositive(): Money =
 
 /** Propone el alta de un movimiento. */
 class ProposeNewMovementTool(
+    private val ledgerId: Long,
     private val observeCategories: ObserveCategoriesUseCase,
     private val dateProvider: DateProvider,
 ) : AssistantTool {
@@ -73,6 +74,7 @@ class ProposeNewMovementTool(
         return ToolOutcome.Proposed(
             AssistantProposal.NewMovement(
                 MovementInput(
+                    ledgerId = ledgerId,
                     title = title,
                     type = type,
                     nature = if (fixed) MovementNature.FIXED else MovementNature.VARIABLE,
@@ -105,6 +107,7 @@ class ProposeNewMovementTool(
 
 /** Propone editar un movimiento existente: título, categoría, importe desde una fecha o dejar de repetirlo. */
 class ProposeMovementEditTool(
+    private val ledgerId: Long,
     private val getMovement: GetMovementUseCase,
     private val observeCategories: ObserveCategoriesUseCase,
     private val dateProvider: DateProvider,
@@ -130,7 +133,7 @@ class ProposeMovementEditTool(
 
     override suspend fun execute(arguments: JsonObject): ToolOutcome {
         val id = arguments.requireLong("movimiento_id")
-        val movement = getMovement(id) ?: throw ToolArgumentException("El movimiento $id no existe")
+        val movement = getMovement(ledgerId, id) ?: throw ToolArgumentException("El movimiento $id no existe")
         val changes = MovementChanges(
             title = arguments.optString("titulo"),
             categoryId = arguments.optLong("categoria_id")?.also { observeCategories.requireExists(it) },

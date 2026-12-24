@@ -17,16 +17,16 @@ internal class SqlBudgetRepository(
 
     private val queries = database.budgetQueries
 
-    override fun observeBudgets(): Flow<List<Budget>> =
-        queries.selectAll { categoryId, limitCents -> Budget(categoryId, Money(limitCents)) }
+    override fun observeBudgets(ledgerId: Long): Flow<List<Budget>> =
+        queries.selectByLedger(ledgerId) { categoryId, limitCents -> Budget(categoryId, Money(limitCents)) }
             .asFlow()
             .mapToList(dispatcher)
 
-    override suspend fun set(categoryId: Long, limit: Money) {
-        withContext(dispatcher) { queries.upsert(categoryId, limit.cents) }
+    override suspend fun set(ledgerId: Long, categoryId: Long, limit: Money) {
+        withContext(dispatcher) { queries.upsert(ledgerId, categoryId, limit.cents) }
     }
 
-    override suspend fun remove(categoryId: Long) {
-        withContext(dispatcher) { queries.deleteByCategory(categoryId) }
+    override suspend fun remove(ledgerId: Long, categoryId: Long) {
+        withContext(dispatcher) { queries.deleteOne(ledgerId, categoryId) }
     }
 }

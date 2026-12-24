@@ -1,5 +1,7 @@
 package com.micontabilidad.data.di
 
+import com.micontabilidad.domain.repository.LedgerRepository
+import com.micontabilidad.data.repository.SqlLedgerRepository
 import app.cash.sqldelight.db.SqlDriver
 import com.micontabilidad.data.db.AccountingDatabase
 import com.micontabilidad.data.repository.SqlBackupRepository
@@ -36,6 +38,7 @@ val dataModule: Module = module {
     single<CategoryRepository> { SqlCategoryRepository(get(), get(IoDispatcher)) }
     single<BudgetRepository> { SqlBudgetRepository(get(), get(IoDispatcher)) }
     single<SettingsRepository> { SqlSettingsRepository(get(), get(IoDispatcher)) }
+    single<LedgerRepository> { SqlLedgerRepository(get(), get(IoDispatcher)) }
     single<BackupRepository> { SqlBackupRepository(get(), get(IoDispatcher)) }
 }
 
